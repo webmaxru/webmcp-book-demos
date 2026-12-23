@@ -1,3 +1,6 @@
+// December 2026 label: Chrome flat-shape mock only — no window.toolManager,
+// naturalLanguageProperties registration or tool.execute() on discovered
+// tools. Spec-shape behaviour is untested against this double.
 // dev/model-context-mock.js: a tiny stand-in for document.modelContext, for tests only.
 // Copied from fjord-table/dev/ and extended with the toolcancel event (chapter 10).
 // NOT part of the app. index.html never loads it. The test harness injects it before

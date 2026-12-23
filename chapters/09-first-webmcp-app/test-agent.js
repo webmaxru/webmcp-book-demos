@@ -1,6 +1,7 @@
 // test-agent.js: the Test Agent, a minimal in-page agent for development and CI.
 // It lists tools with getTools(), asks a planner what to do next, runs each call
-// with executeTool() and keeps a transcript. It is a harness, not a product agent.
+// with tool.execute() or executeTool(), whichever the build offers, and keeps
+// a transcript. It is a harness, not a product agent.
 // Note: In browsers, avoid importing from ./node_modules/... directly. Use a bare
 // specifier and provide an import map (or vendor the file) so the browser can resolve it.
 // Example import map entry (in your HTML):
@@ -18,7 +19,9 @@ export function createTestAgent({ planner, maxSteps = 6, log = console.info } = 
     const entry = { name, args };
     transcript.push(entry);
     try {
-      const raw = await document.modelContext.executeTool(tool, args, { signal });
+      const raw = typeof tool.execute === 'function'
+        ? await tool.execute(args, { signal })
+        : await document.modelContext.executeTool(tool, args, { signal });
       const result = parse(raw);
       checkOutput(tool.name, tool.outputSchema, result);
       // Keep raw output only after validation: the planner reads this transcript.
@@ -56,7 +59,7 @@ function parse(raw) {
 }
 
 function checkOutput(toolName, schema, result) {
-  if (schema === undefined) return;                     // an output schema is optional
+  if (schema == null) return;                           // no output schema declared
   let validation;
   try {
     validation = new Validator(schema, '2020-12').validate(result);

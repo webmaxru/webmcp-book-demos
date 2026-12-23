@@ -6,14 +6,14 @@ const POLYFILL = {
 
 export async function enableWebMCP({ polyfill = false } = {}) {
   if (!window.isSecureContext) return { mode: 'off', reason: 'insecure-context' };
-  if ('modelContext' in document) return { mode: 'native' };
+  if ('modelContext' in document || 'toolManager' in window) return { mode: 'native' };
   if (!polyfill) return { mode: 'off', reason: 'not-supported' };
   try {
     await loadScript(POLYFILL);          // the script bundle installs itself
   } catch {
     return { mode: 'off', reason: 'polyfill-failed' };
   }
-  return 'modelContext' in document
+  return 'modelContext' in document || 'toolManager' in window
     ? { mode: 'polyfill' }
     : { mode: 'off', reason: 'polyfill-declined' };
 }

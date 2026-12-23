@@ -1,5 +1,22 @@
 # Chapter 9: Your First WebMCP App, End to End
 
+> **December 2026 dual-shape status.**
+> Chrome 159 stable / 160 early stable expose the flat `document.modelContext`
+> shape; spec text through PR #429 (22 December 2026) moves registration and
+> `waitForToolsUntil()` to `window.toolManager`, nests agent-visible fields
+> under `naturalLanguageProperties` (optional as a whole; `description`,
+> `inputSchema` and `outputSchema` required inside it), runs discovered tools
+> as `tool.execute()` (`Promise<DOMString>`), and leaves `document.modelContext`
+> with `getTools()` + `ontoolchange` only. No Chrome build shipping
+> `toolManager` was verified here. Code in this folder was run on
+> 23 December 2026 on Chromium 156 (flat shape and mocks; the spec shape
+> only where a `toolManager` mock exists); dated results below are
+> historical unless they say December 2026.
+> Listings 9.1, 9.2, 9.3 and 9.5 are byte-identical to the book; 9.3
+> carries the dual-shape helper inline. The mock in `dev/` is a Chrome
+> flat-shape mock, not a `toolManager` mock.
+
+
 Fjord Table, the small Oslo restaurant-booking site from the book *Tools, Not Clicks: Building Agent-Ready Websites with WebMCP*, put together end to end. The page works for everyone. Agent tools are added as a progressive enhancement: native WebMCP where the browser has it, an opt-in pinned polyfill otherwise, and nothing at all on insecure origins or under a blocking Permissions Policy. The folder also has the chapter's **Test Agent** (an in-page agent harness) and a small server that sends the deployment headers.
 
 ## Files and listings
@@ -10,7 +27,8 @@ Fjord Table, the small Oslo restaurant-booking site from the book *Tools, Not Cl
 | `webmcp/enable.js` | 9.2 | Chooses `native`, `polyfill` or `off`, with a reason. |
 | `webmcp/tools.js` | 9.3 | `search_availability` and `book_table` as thin wrappers over the page's own code. |
 | `app.js` | 9.4 | Start-up: the page first, then the tools (all or nothing: one `AbortController`, aborted if any registration fails), then the Test Agent with `?test-agent`. |
-| `test-agent.js` | 9.5 | The Test Agent: `getTools()` + `executeTool()` with a pluggable planner; `scripted()` planner. |
+| `test-agent.js` | 9.5 | The Test Agent: `getTools()` + dual-shape execution (`executeTool()` / `tool.execute()`) with a pluggable planner; `scripted()` planner. |
+| `webmcp/dual-shape.js` | (non-listing) | Dual-shape helper copy, kept for reference; Listing 9.3 carries the helper inline and nothing imports this file. |
 | `prompt-planner.js` | 9.6 | A planner using Chrome's Prompt API (`LanguageModel`, `responseConstraint`). |
 | `deploy/claude_desktop_config.json` | 9.7 | MCP client entry for `@mcp-b/webmcp-local-relay@6.0.3`, restricted with `--widget-origin`. |
 | `deploy/origin-trial-meta.html` | 9.8 | The origin-trial meta tag (placeholder token). |

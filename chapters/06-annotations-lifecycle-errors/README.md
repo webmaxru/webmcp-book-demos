@@ -1,5 +1,24 @@
 # Chapter 6 — Annotations, Lifecycle and Errors (Trailhead)
 
+> **December 2026 dual-shape status.**
+> Chrome 159 stable / 160 early stable expose the flat `document.modelContext`
+> shape; spec text through PR #429 (22 December 2026) moves registration and
+> `waitForToolsUntil()` to `window.toolManager`, nests agent-visible fields
+> under `naturalLanguageProperties` (optional as a whole; `description`,
+> `inputSchema` and `outputSchema` required inside it), runs discovered tools
+> as `tool.execute()` (`Promise<DOMString>`), and leaves `document.modelContext`
+> with `getTools()` + `ontoolchange` only. No Chrome build shipping
+> `toolManager` was verified here. Code in this folder was run on
+> 23 December 2026 on Chromium 156 (flat shape and mocks; the spec shape
+> only where a `toolManager` mock exists); dated results below are
+> historical unless they say December 2026.
+> In this folder: annotations nest inside `naturalLanguageProperties` on the
+> spec shape, and `toolactivated` / `toolcancel` move to `window.toolManager`
+> there; `toolchange` stays on `document.modelContext`. Listing 6.5
+> listens on whichever home exists; the other listings are flat-shape
+> era code, byte-identical to the book.
+
+
 Runnable examples for Chapter 6 of *Tools, Not Clicks: Building Agent-Ready Websites with WebMCP*.
 Every listing in the chapter is a file here, byte-identical to the code printed in the book.
 

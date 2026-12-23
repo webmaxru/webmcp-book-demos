@@ -1,3 +1,6 @@
+// December 2026 label: Chrome flat-shape mock only — no window.toolManager,
+// naturalLanguageProperties registration or tool.execute() on discovered
+// tools. Spec-shape behaviour is untested against this double.
 // dev/model-context-mock.js: a tiny stand-in for document.modelContext (dev/test only, never shipped).
 // Single-document only: it records registrations and runs execute(); it does not model frames or exposedTo.
 (() => {

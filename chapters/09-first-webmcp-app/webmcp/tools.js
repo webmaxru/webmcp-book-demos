@@ -90,9 +90,31 @@ export const bookTable = {
   }
 };
 
+// Dual-shape registration (December 2026). Chrome's trial registers the flat
+// tool on document.modelContext. The current spec text registers on
+// window.toolManager, with the agent-facing fields grouped under
+// naturalLanguageProperties, where description, inputSchema and outputSchema
+// are all required. Feature-detect the home, never the browser version.
+export async function registerAgentTool(tool, options = {}) {
+  if (typeof window.toolManager?.registerTool === 'function') {
+    const { name, title, description, inputSchema, outputSchema, annotations, execute } = tool;
+    if (!description || !inputSchema || !outputSchema) {
+      throw new TypeError(
+        `Tool "${name}" needs description, inputSchema and outputSchema ` +
+        'to be exposed to an agent in the toolManager shape');
+    }
+    return window.toolManager.registerTool({
+      name,
+      naturalLanguageProperties: { title, description, inputSchema, outputSchema, annotations },
+      execute
+    }, options);
+  }
+  return document.modelContext.registerTool(tool, options);
+}
+
 export async function registerFjordTools({ signal }) {
   for (const tool of [searchAvailability, bookTable]) {
-    await document.modelContext.registerTool(tool, { signal });
+    await registerAgentTool(tool, { signal });
   }
   return [searchAvailability.name, bookTable.name];
 }

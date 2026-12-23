@@ -1,3 +1,6 @@
+// December 2026 label: Chrome flat-shape mock only — no window.toolManager,
+// naturalLanguageProperties registration or tool.execute() on discovered
+// tools. Spec-shape behaviour is untested against this double.
 // DEV-ONLY: a minimal stand-in for document.modelContext, used by tests/run-tests.mjs
 // in browsers without WebMCP. It follows the 14 October 2026 draft (toolactivated fires
 // before execute; platform failures are NotFoundError / DataError / OperationError /

@@ -23,7 +23,7 @@ async function test(name, fn) {
 for (const f of ['before/fjord-tools.before.js', 'before/register-unregister.before.js']) {
   await test('node --check ' + f, () => execFileSync(process.execPath, ['--check', path.join(root, f)]));
 }
-for (const f of ['after/fjord-tools.js', 'after/tool-set.js', 'after/detect.js']) {
+for (const f of ['after/fjord-tools.js', 'after/tool-set.js', 'after/detect.js', 'after/register-agent-tool.js']) {
   await test('node --check (module) ' + f, () =>
     execFileSync(process.execPath, ['--input-type=module', '--check'], { input: require_(f) }));
 }

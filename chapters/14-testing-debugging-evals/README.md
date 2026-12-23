@@ -1,5 +1,23 @@
 # Chapter 14 — Testing, Debugging and Evals
 
+> **December 2026 dual-shape status.**
+> Chrome 159 stable / 160 early stable expose the flat `document.modelContext`
+> shape; spec text through PR #429 (22 December 2026) moves registration and
+> `waitForToolsUntil()` to `window.toolManager`, nests agent-visible fields
+> under `naturalLanguageProperties` (optional as a whole; `description`,
+> `inputSchema` and `outputSchema` required inside it), runs discovered tools
+> as `tool.execute()` (`Promise<DOMString>`), and leaves `document.modelContext`
+> with `getTools()` + `ontoolchange` only. No Chrome build shipping
+> `toolManager` was verified here. Code in this folder was run on
+> 23 December 2026 on Chromium 156 (flat shape and mocks; the spec shape
+> only where a `toolManager` mock exists); dated results below are
+> historical unless they say December 2026.
+> In this folder: mocks and shims here are Chrome flat-shape doubles.
+> Dual-shape testing needs a `toolManager` mock (NLP registration,
+> `tool.execute()`, events on `window.toolManager`) and discovered-tool
+> objects with an `execute()` method; none was written or run in this pass.
+
+
 Runnable examples for Chapter 14 of *Tools, Not Clicks: Building Agent-Ready Websites with WebMCP*.
 Every numbered listing in the chapter is here, byte-for-byte identical to the code printed in the book.
 

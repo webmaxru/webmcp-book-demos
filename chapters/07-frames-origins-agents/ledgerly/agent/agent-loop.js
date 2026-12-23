@@ -3,7 +3,8 @@ import { discoverTools } from './discover.js';
 import { runTool } from './run-tool.js';
 
 export function toFunctionDeclarations(catalog) {
-  return [...catalog].map(([alias, tool]) => ({
+  // Generic tools have no description and are not for the model.
+  return [...catalog].filter(([, tool]) => tool.description).map(([alias, tool]) => ({
     name: alias,
     description: `${tool.description} (provided by ${tool.origin})`,
     parameters: tool.inputSchema ?? { type: 'object', properties: {} },

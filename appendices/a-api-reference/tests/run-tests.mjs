@@ -30,12 +30,15 @@ async function test(name, fn) {
 await test('node --check classify-tool-error.js', () => {
   execFileSync(process.execPath, ['--check', path.join(here, '..', 'classify-tool-error.js')]);
 });
-await test('Listing A.1 places waitForToolsUntil between registerTool and getTools', () => {
+await test('Listing A.1 is the spec shape: ToolManager registers, ModelContext discovers', () => {
   const idl = readFileSync(path.join(here, '..', 'webmcp.idl'), 'utf8').replace(/\n$/, '');
-  const registerAt = idl.indexOf('Promise<undefined> registerTool(ModelContextTool tool, optional ModelContextRegisterToolOptions options = {});');
+  const registerAt = idl.indexOf('Promise<undefined> registerTool(ToolManagerTool tool,');
   const waitAt = idl.indexOf('undefined waitForToolsUntil(Promise<any> promise);');
   const getAt = idl.indexOf('Promise<sequence<Tool>> getTools(optional ModelContextGetToolOptions options = {});');
   assert.ok(registerAt >= 0 && waitAt > registerAt && getAt > waitAt);
+  assert.ok(idl.includes('readonly attribute ToolManager toolManager;'));
+  assert.ok(idl.includes('dictionary NaturalLanguageProperties {'));
+  assert.ok(!idl.includes('ModelContextTool'), 'flat dictionary is not in the spec IDL');
   if (process.env.APPENDIX_MD) {
     const md = readFileSync(process.env.APPENDIX_MD, 'utf8');
     const block = md.match(/\*\*Listing A\.1\*\*[\s\S]*?\n```webidl\n([\s\S]*?)\n```/);
@@ -50,7 +53,7 @@ await test('Listing A.2: classifyToolError maps draft and Chromium names', () =>
   assert.deepEqual(classifyToolError(e('NotFoundError')), { kind: 'gone', retry: true });
   assert.deepEqual(classifyToolError(e('AbortError')), { kind: 'cancelled', retry: false });
   assert.deepEqual(classifyToolError(e('NotAllowedError')), { kind: 'blocked', retry: false });
-  assert.deepEqual(classifyToolError(new TypeError('x')), { kind: 'error', retry: false });
+  assert.deepEqual(classifyToolError(new TypeError('x')), { kind: 'bad-input', retry: false });
 });
 
 // --- two local origins -------------------------------------------------------

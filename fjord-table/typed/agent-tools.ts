@@ -1,3 +1,10 @@
+// December 2026 status: webmcp-types describes the Chrome flat shape below.
+// Spec text through PR #429 (22 December 2026) instead registers through
+// window.toolManager with description/inputSchema/outputSchema required
+// inside naturalLanguageProperties; this listing has no outputSchema and
+// the types were not checked against that shape in this pass. Use the
+// dual-shape helper (../dual-shape.js) at runtime; do not read this file
+// as the only shape. Not type-checked or run in the December 2026 pass.
 // Listing 5.6 (Chapter 5): search_availability in TypeScript with webmcp-types.
 // Unchanged from the book. Type-checked only (npm run typecheck); the running demo uses the .js files.
 /// <reference types="webmcp-types" />

@@ -5,6 +5,7 @@
 import { availability } from './availability.js';
 import { bookingPanel } from './booking-panel.js';
 import { webmcpAvailable } from './agent-tools.js';
+import { onToolEvent } from './dual-shape.js';
 import { onBookingViewOpened, onBookingViewClosed, relabelBookingTools } from './booking-view.js';
 
 const $ = (sel) => document.querySelector(sel);
@@ -74,7 +75,9 @@ async function updateStatus() {
     chip.textContent = 'WebMCP on';
   }
 }
-if (webmcpAvailable) document.modelContext.addEventListener?.('toolchange', updateStatus);
+// toolchange stays on document.modelContext in both December 2026 shapes;
+// onToolEvent() routes toolactivated/toolcancel by registration shape.
+if (webmcpAvailable) onToolEvent('toolchange', updateStatus);
 
 // ---- start ----------------------------------------------------------------------
 const isoLocal = (d) =>

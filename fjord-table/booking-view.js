@@ -18,7 +18,8 @@ export function onBookingViewClosed() {
 
 // Agents read a tool's name, description and schema when they observe it.
 // To change any of them (here: a localized title and description),
-// unregister and register again; each step fires a toolchange event.
+// unregister and register again; each step fires a toolchange event
+// (on document.modelContext in both December 2026 shapes).
 export async function relabelBookingTools(locale) {
   if (!bookingTools) return;
   onBookingViewClosed();

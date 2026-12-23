@@ -53,8 +53,11 @@ test('Chromium with WebMCPTesting: full surface detected, tool registered', asyn
   const r = await run(['--enable-features=WebMCPTesting']);
   console.log(`  Chromium ${r.version}:`, JSON.stringify(r.support));
   assert.equal(r.support.available, true);
-  assert.deepEqual(r.support.methods, ['registerTool', 'getTools', 'executeTool']);
-  assert.deepEqual(r.support.events, ['toolchange', 'toolactivated', 'toolcancel']);
+  assert.equal(r.support.shape, 'modelContext');
+  assert.deepEqual(r.support.modelContextMethods, ['registerTool', 'getTools', 'executeTool']);
+  assert.deepEqual(r.support.toolManagerMethods, []);
+  assert.deepEqual(r.support.modelContextEvents, ['toolchange', 'toolactivated', 'toolcancel']);
+  assert.deepEqual(r.support.toolManagerEvents, []);
   assert.equal(r.support.policyAllows, true);
   assert.equal(r.support.legacyNavigator, false);
   assert.deepEqual(r.registered, ['search_products']);
@@ -93,7 +96,7 @@ test('Chromium 156: waitForToolsUntil is absent and the optional call does not t
         type: typeof mc.waitForToolsUntil,
         threw,
         value,
-        methods: detectWebMCP().methods,
+        methods: detectWebMCP().modelContextMethods,
       };
     });
     assert.equal(observed.type, 'undefined');
@@ -122,7 +125,7 @@ test('Chrome 160 shim: detectWebMCP lists waitForToolsUntil(promise)', async () 
         },
       });
       const { detectWebMCP } = await import('/webmcp-support.js');
-      const methods = detectWebMCP().methods;
+      const methods = detectWebMCP().modelContextMethods;
       let release;
       const gate = new Promise((resolve) => { release = resolve; });
       const registration = (async () => {

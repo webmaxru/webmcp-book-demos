@@ -8,6 +8,12 @@ function Greeter({ language }: { language: 'en' | 'nb' }) {
   useAgentTool({
     name: 'get_greeting',
     description: language === 'en' ? 'Get a greeting from Trailhead.' : 'Få en hilsen fra Trailhead.',
+    inputSchema: { type: 'object', properties: {} },
+    outputSchema: {
+      type: 'object',
+      properties: { greeting: { type: 'string' }, clicks: { type: 'integer' } },
+      required: ['greeting', 'clicks'],
+    },
     annotations: { readOnlyHint: true },
     execute: () => ({ greeting: language === 'en' ? 'Hello' : 'Hei', clicks }),
   });

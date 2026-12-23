@@ -5,8 +5,11 @@ export function AgentActivity() {
   const [message, setMessage] = useState<string | null>(null);
 
   useEffect(() => {
-    const modelContext = document.modelContext;
-    if (!modelContext) return;
+    // toolactivated/toolcancel: document.modelContext in Chrome's trial,
+    // window.toolManager in the December draft. Listen on both homes.
+    const targets = [(window as { toolManager?: EventTarget }).toolManager, document.modelContext]
+      .filter((t): t is EventTarget => !!t);
+    if (targets.length === 0) return;
     let timer: ReturnType<typeof setTimeout> | undefined;
     const show = (text: string) => {
       setMessage(text);
@@ -15,12 +18,16 @@ export function AgentActivity() {
     };
     const onActivated = (e: WebMCP.ToolActivatedEvent) => show(`Agent is using ${e.toolName}`);
     const onCancel = (e: WebMCP.ToolCancelEvent) => show(`Agent cancelled ${e.toolName}`);
-    modelContext.addEventListener('toolactivated', onActivated);
-    modelContext.addEventListener('toolcancel', onCancel);
+    for (const target of targets) {
+      target.addEventListener('toolactivated', onActivated as EventListener);
+      target.addEventListener('toolcancel', onCancel as EventListener);
+    }
     return () => {
       clearTimeout(timer);
-      modelContext.removeEventListener('toolactivated', onActivated);
-      modelContext.removeEventListener('toolcancel', onCancel);
+      for (const target of targets) {
+        target.removeEventListener('toolactivated', onActivated as EventListener);
+        target.removeEventListener('toolcancel', onCancel as EventListener);
+      }
     };
   }, []);
 
