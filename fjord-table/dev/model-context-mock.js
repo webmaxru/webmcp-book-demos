@@ -1,3 +1,8 @@
+// December 2026 label: this is a Chrome flat-shape mock only. It does not
+// implement window.toolManager, naturalLanguageProperties registration or
+// tool.execute() on discovered tools, so dual-shape helpers exercise their
+// flat fallback against it. The spec shape has its own mock beside this
+// file: dev/tool-manager-mock.js. Inject one or the other, never both.
 // dev/model-context-mock.js: a tiny stand-in for document.modelContext, for tests only.
 // NOT part of the app. index.html never loads it. The test harness injects it before
 // any page script runs, so the app sees 'modelContext' in document and registers its tools.

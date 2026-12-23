@@ -1,5 +1,24 @@
 # Chapter 16: Product and Business Implications
 
+> **December 2026 dual-shape status.**
+> Chrome 159 stable / 160 early stable expose the flat `document.modelContext`
+> shape; spec text through PR #429 (22 December 2026) moves registration and
+> `waitForToolsUntil()` to `window.toolManager`, nests agent-visible fields
+> under `naturalLanguageProperties` (optional as a whole; `description`,
+> `inputSchema` and `outputSchema` required inside it), runs discovered tools
+> as `tool.execute()` (`Promise<DOMString>`), and leaves `document.modelContext`
+> with `getTools()` + `ontoolchange` only. No Chrome build shipping
+> `toolManager` was verified here. Code in this folder was run on
+> 23 December 2026 on Chromium 156 (flat shape and mocks; the spec shape
+> only where a `toolManager` mock exists); dated results below are
+> historical unless they say December 2026.
+> In this folder: catalog fields (`title`, `description`, schemas,
+> `annotations`) are flat-shape fields; on the spec shape they nest under
+> `naturalLanguageProperties` with `outputSchema` required. Listing 16.4
+> still registers on the flat host, byte-identical to the book; routing
+> it through the dual-shape helper is future work, not a sync gap.
+
+
 Runnable examples for chapter 16 of *Tools, Not Clicks: Building Agent-Ready Websites with WebMCP*. They belong to **Trailhead**, the book's fictional Norwegian outdoor-gear store, and show the non-UI side of shipping WebMCP: a tool catalog owned like product copy, a CI check for Chrome's character budgets, a measurement wrapper and order attribution.
 
 Every file under `src/` that maps to a listing is byte-identical to the code printed in the chapter.

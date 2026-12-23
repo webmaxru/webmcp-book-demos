@@ -8,15 +8,43 @@ const CUSTOMER_ORIGINS = {
   ledgerly: ['https://app.ledgerly.example'],
 };
 
+// Dual-shape registration, as in Listing 5.3. Write the tool flat.
+// Feature-detect window.toolManager and regroup under
+// naturalLanguageProperties there. Chrome's trial shape takes the flat
+// dictionary on document.modelContext. Missing description, inputSchema
+// or outputSchema throws. No schema is synthesized (Chapter 11).
+async function registerAgentTool(tool, options) {
+  if (window.toolManager?.registerTool) {
+    const { name, title, description, inputSchema, outputSchema,
+            annotations, execute } = tool;
+    if (!description || !inputSchema || !outputSchema) {
+      throw new TypeError(
+        `Tool "${name}" needs description, inputSchema and outputSchema ` +
+        'to be exposed to an agent in the toolManager shape');
+    }
+    return window.toolManager.registerTool({
+      name,
+      execute,
+      naturalLanguageProperties: {
+        ...(title ? { title } : {}),
+        description, inputSchema, outputSchema,
+        ...(annotations ? { annotations } : {}),
+      },
+    }, options);
+  }
+  return document.modelContext.registerTool(tool, options);
+}
+
 export async function registerWidgetTools(signal) {
-  if (!('modelContext' in document)) return 'unsupported';
+  if (!('toolManager' in window) && !('modelContext' in document)) {
+    return 'unsupported';
+  }
 
   const customer = new URLSearchParams(location.search).get('customer');
   const exposedTo = CUSTOMER_ORIGINS[customer] ?? [];   // ①
-  const mc = document.modelContext;
 
   try {
-    await mc.registerTool({
+    await registerAgentTool({
       name: 'search_articles',
       title: 'Search help articles',
       description:
@@ -26,6 +54,14 @@ export async function registerWidgetTools(signal) {
         type: 'object',
         properties: { query: { type: 'string', maxLength: 200 } },
         required: ['query'],
+      },
+      outputSchema: {
+        type: 'object',
+        properties: {
+          status: { enum: ['error'] },
+          code: { type: 'string' }, message: { type: 'string' },
+          articles: { type: 'array', items: { type: 'object' } },
+        },
       },
       annotations: { readOnlyHint: true },
       async execute({ query }) {
@@ -37,7 +73,7 @@ export async function registerWidgetTools(signal) {
       },
     }, { signal, exposedTo });                                   // ②
 
-    await mc.registerTool({
+    await registerAgentTool({
       name: 'create_ticket',
       title: 'Open a support ticket',
       description:
@@ -51,6 +87,15 @@ export async function registerWidgetTools(signal) {
           priority: { type: 'string', enum: ['low', 'normal', 'high'] },
         },
         required: ['subject', 'body', 'priority'],
+      },
+      outputSchema: {
+        type: 'object',
+        properties: {
+          status: { enum: ['error', 'cancelled_by_user', 'created'] },
+          code: { type: 'string' }, message: { type: 'string' },
+          ticketId: { type: 'string' },
+        },
+        required: ['status'],
       },
       annotations: { consequentialHint: true },
       async execute({ subject, body, priority }, { signal }) {
@@ -73,7 +118,7 @@ export async function registerWidgetTools(signal) {
       },
     }, { signal, exposedTo });
 
-    await mc.registerTool({
+    await registerAgentTool({
       name: 'get_ticket_status',
       title: 'Check a support ticket',
       description:
@@ -83,6 +128,15 @@ export async function registerWidgetTools(signal) {
         type: 'object',
         properties: { ticketId: { type: 'string', pattern: '^SUP-[0-9]+$' } },
         required: ['ticketId'],
+      },
+      outputSchema: {
+        type: 'object',
+        properties: {
+          status: { enum: ['error'] },
+          code: { type: 'string' }, message: { type: 'string' },
+          ticketId: { type: 'string' }, ticketState: { type: 'string' },
+          latestReply: { type: 'string' },
+        },
       },
       annotations: { readOnlyHint: true, untrustedContentHint: true },  // ④
       async execute({ ticketId }) {

@@ -1,5 +1,23 @@
 # Chapter 13 · Privacy, Consent and the Human in the Loop
 
+> **December 2026 dual-shape status.**
+> Chrome 159 stable / 160 early stable expose the flat `document.modelContext`
+> shape; spec text through PR #429 (22 December 2026) moves registration and
+> `waitForToolsUntil()` to `window.toolManager`, nests agent-visible fields
+> under `naturalLanguageProperties` (optional as a whole; `description`,
+> `inputSchema` and `outputSchema` required inside it), runs discovered tools
+> as `tool.execute()` (`Promise<DOMString>`), and leaves `document.modelContext`
+> with `getTools()` + `ontoolchange` only. No Chrome build shipping
+> `toolManager` was verified here. Code in this folder was run on
+> 23 December 2026 on Chromium 156 (flat shape and mocks; the spec shape
+> only where a `toolManager` mock exists); dated results below are
+> historical unless they say December 2026.
+> In this folder: `toolactivated` / `toolcancel` move to
+> `window.toolManager` on the spec shape while `toolchange` and
+> `getTools()` stay on `document.modelContext`; consent UI must not depend
+> on which host fires. Listings below still listen on the flat host.
+
+
 Runnable examples for Chapter 13 of *Tools, Not Clicks: Building Agent-Ready Websites with WebMCP*: Trailhead's checkout, built so that an order never completes without a person.
 Every listing file below is byte-identical to the code printed in the chapter.
 

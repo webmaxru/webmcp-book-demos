@@ -1,4 +1,5 @@
-// Listing A.2: classify an executeTool() rejection in a way that works with both
+// Listing A.2: classify an execution rejection (tool.execute() in spec text,
+// executeTool() in Chrome's trial shape) in a way that works with both
 // the draft's exception names (since 8 October 2026) and Chromium 156's.
 export function classifyToolError(err) {
   const name = err && err.name;
@@ -15,6 +16,8 @@ export function classifyToolError(err) {
     case 'OperationError':                          // draft: the tool threw or rejected
     case 'UnknownError':                            // Chromium 156: all of the above
       return { kind: 'failed', retry: true };
+    case 'TypeError':                               // non-object schema or input
+      return { kind: 'bad-input', retry: false };  // fix the call, do not retry it
     default:
       return { kind: 'error', retry: false };
   }

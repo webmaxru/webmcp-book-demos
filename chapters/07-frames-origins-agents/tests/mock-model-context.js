@@ -1,3 +1,6 @@
+// December 2026 label: Chrome flat-shape mock only — no window.toolManager,
+// naturalLanguageProperties registration or tool.execute() on discovered
+// tools. Spec-shape behaviour is untested against this double.
 // DEV/TEST ONLY: a same-document stand-in for document.modelContext, used to unit-test
 // the agent loop in browsers without WebMCP. It does not model frames, origins or
 // Permissions Policy (the Chromium tests cover those). Never ship this.

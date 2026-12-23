@@ -303,6 +303,117 @@ await test(`${LABEL}: relabelling re-registers book_table with Norwegian text (L
   await context.close();
 });
 
+await test('spec shape (toolManager mock): registerAgentTool regroups, throws on missing fields, tool.execute runs', async () => {
+  // The only executed coverage of the spec-text shape: dev/tool-manager-mock.js
+  // installs window.toolManager + discovery-only document.modelContext, and
+  // the dual-shape helper must regroup the flat tool under
+  // naturalLanguageProperties there. Runs in both mock and chrome modes:
+  // plainBrowser never has a real toolManager.
+  const context = await plainBrowser.newContext();
+  const page = await context.newPage();
+  const errors = [];
+  page.on('pageerror', (e) => errors.push(String(e)));
+  await page.addInitScript({ path: join(ROOT, 'dev/tool-manager-mock.js') });
+  // A bare same-origin page, not the app: this test exercises the helper and
+  // the mock, not Fjord Table's own registration under the spec shape.
+  await page.goto(URL_ + 'robots.txt');
+  const r = await page.evaluate(async () => {
+    const { registerAgentTool, executeDiscoveredTool, webmcpShape } =
+      await import('/dual-shape.js');
+    const shape = webmcpShape();
+    const flat = {
+      name: 'spec_probe',
+      title: 'Spec probe',
+      description: 'Echo the input back.',
+      inputSchema: { type: 'object', properties: { q: { type: 'string' } }, required: ['q'] },
+      outputSchema: { type: 'object', properties: { echo: { type: 'string' } }, required: ['echo'] },
+      annotations: { readOnlyHint: true },
+      execute: async ({ q }) => ({ echo: q }),
+    };
+    await registerAgentTool(flat);
+    const stored = window.__toolManagerMock.tools.get('spec_probe')?.tool;
+    const regrouped = {
+      hasFlatDescription: 'description' in stored,
+      nlp: stored.naturalLanguageProperties && {
+        title: stored.naturalLanguageProperties.title,
+        description: stored.naturalLanguageProperties.description,
+        inputRequired: stored.naturalLanguageProperties.inputSchema.required,
+        outputRequired: stored.naturalLanguageProperties.outputSchema.required,
+        readOnlyHint: stored.naturalLanguageProperties.annotations.readOnlyHint,
+      },
+      exposedTo: window.__toolManagerMock.tools.get('spec_probe')?.options.exposedTo,
+    };
+    const discovered = (await document.modelContext.getTools())
+      .find((t) => t.name === 'spec_probe');
+    const viaExecute = await discovered.execute({ q: 'hei' });
+    const viaHelper = await executeDiscoveredTool(discovered, { q: 'hallo' });
+    // Missing a required agent-visible field throws; no schema is synthesized.
+    const throws = {};
+    for (const field of ['description', 'inputSchema', 'outputSchema']) {
+      const incomplete = { ...flat, name: `missing_${field}` };
+      delete incomplete[field];
+      try {
+        await registerAgentTool(incomplete);
+        throws[field] = null;
+      } catch (err) {
+        throws[field] = `${err.name}: ${err.message}`;
+      }
+    }
+    // A generic tool (no naturalLanguageProperties) registers directly.
+    await window.toolManager.registerTool({
+      name: 'generic_probe',
+      execute: async () => ({ ok: true }),
+    });
+    const generic = (await document.modelContext.getTools())
+      .find((t) => t.name === 'generic_probe');
+    return {
+      shape,
+      regrouped,
+      discovered: {
+        description: discovered.description,
+        outputRequired: discovered.outputSchema?.required,
+        executeType: typeof discovered.execute,
+      },
+      viaExecute,
+      viaHelper,
+      throws,
+      generic: {
+        description: generic.description,
+        inputSchema: generic.inputSchema,
+        outputSchema: generic.outputSchema,
+        annotations: generic.annotations,
+      },
+      modelContextRegisterTool: typeof document.modelContext.registerTool,
+      modelContextExecuteTool: typeof document.modelContext.executeTool,
+    };
+  });
+  assert.equal(r.shape, 'spec-tool-manager');
+  assert.equal(r.regrouped.hasFlatDescription, false, 'flat fields do not leak to toolManager');
+  assert.deepEqual(r.regrouped.nlp, {
+    title: 'Spec probe',
+    description: 'Echo the input back.',
+    inputRequired: ['q'],
+    outputRequired: ['echo'],
+    readOnlyHint: true,
+  });
+  assert.deepEqual(r.regrouped.exposedTo, []);
+  assert.equal(r.discovered.description, 'Echo the input back.');
+  assert.deepEqual(r.discovered.outputRequired, ['echo']);
+  assert.equal(r.discovered.executeType, 'function');
+  assert.equal(r.viaExecute, JSON.stringify({ echo: 'hei' }));
+  assert.equal(r.viaHelper, JSON.stringify({ echo: 'hallo' }));
+  for (const field of ['description', 'inputSchema', 'outputSchema']) {
+    assert.match(r.throws[field], /^TypeError: Tool "missing_.*needs description, inputSchema and outputSchema/);
+  }
+  assert.deepEqual(r.generic, {
+    description: '', inputSchema: null, outputSchema: null, annotations: null,
+  });
+  assert.equal(r.modelContextRegisterTool, 'undefined');
+  assert.equal(r.modelContextExecuteTool, 'undefined');
+  assert.deepEqual(errors, []);
+  await context.close();
+});
+
 await plainBrowser.close();
 if (REAL) await webmcpBrowser.close();
 server.close();

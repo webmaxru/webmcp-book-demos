@@ -1,8 +1,25 @@
 # Chapter 5 — Registering Tools: Chromium probe
 
+> **December 2026 dual-shape status.**
+> Chrome 159 stable / 160 early stable expose the flat `document.modelContext`
+> shape; spec text through PR #429 (22 December 2026) moves registration and
+> `waitForToolsUntil()` to `window.toolManager`, nests agent-visible fields
+> under `naturalLanguageProperties` (optional as a whole; `description`,
+> `inputSchema` and `outputSchema` required inside it), runs discovered tools
+> as `tool.execute()` (`Promise<DOMString>`), and leaves `document.modelContext`
+> with `getTools()` + `ontoolchange` only. No Chrome build shipping
+> `toolManager` was verified here. Code in this folder was run on
+> 23 December 2026 on Chromium 156 (flat shape and mocks; the spec shape
+> only where a `toolManager` mock exists); dated results below are
+> historical unless they say December 2026.
+> Listing 5.7 (`wait-for-tools.js`) registers through the dual-shape
+> helper in `agent-tools.js` beside it (not itself a listing); the
+> Chromium 156 probe statements below remain historical probe results.
+
+
 Chapter 5's listings (Listings 5.1, 5.3–5.6) are part of the Fjord Table demo and live in [`../../fjord-table/`](../../fjord-table/), where `npm test` and `npm run test:chrome` check them against the mock and against Chromium's own WebMCP.
 
-Listing 5.7 is `wait-for-tools.js` in this folder. `registerToolsWhenReady` passes one `Promise.allSettled()` batch to `document.modelContext.waitForToolsUntil?.()`, and aborts that batch if any registration rejects. A synchronous `InvalidStateError` or `NotAllowedError` from that call is caught, and the function still returns the batch promise. Any other exception is rethrown. `npm test` runs `tests/wait-for-tools.test.mjs` after the probe:
+Listing 5.7 is `wait-for-tools.js` in this folder, importing `registerAgentTool` and `waitForToolsUntil` from `agent-tools.js` beside it. `registerToolsWhenReady` passes one `Promise.allSettled()` batch to the helper's `waitForToolsUntil()` (which picks `window.toolManager` or `document.modelContext`), and aborts that batch if any registration rejects or resolves `false`. A synchronous `InvalidStateError` or `NotAllowedError` from that call is caught, and the function still returns the batch promise. Any other exception is rethrown. `npm test` runs `tests/wait-for-tools.test.mjs` after the probe:
 
 - On Chromium 156, `waitForToolsUntil` is absent. The optional call does not throw, and the tools still register.
 - A page-local shim of the Chrome 160.0.8185.0 method receives that same promise while the `registerTool()` calls are still in flight. The promise settles only after they finish, and a rejection aborts the batch before it settles.

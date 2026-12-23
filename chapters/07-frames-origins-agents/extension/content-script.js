@@ -36,7 +36,10 @@ chrome.runtime.onMessage.addListener((msg, _sender, reply) => {
     const tool = tools.find((t) => t.name === msg.name && toolSource(t) === window);
     if (!tool) return reply({ error: 'NotFound' });
     try {
-      reply({ result: await document.modelContext.executeTool(tool, msg.args) });
+      const result = typeof tool.execute === 'function'
+        ? await tool.execute(msg.args)
+        : await document.modelContext.executeTool(tool, msg.args);
+      reply({ result });
     } catch (err) {
       reply({ error: err.name });
     }

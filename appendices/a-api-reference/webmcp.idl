@@ -1,28 +1,37 @@
+partial interface Window {
+  [SecureContext] readonly attribute ToolManager toolManager;
+};
+
 partial interface Document {
   [SecureContext, SameObject] readonly attribute ModelContext modelContext;
 };
 
 [Exposed=Window, SecureContext]
-interface ModelContext : EventTarget {
-  Promise<undefined> registerTool(ModelContextTool tool, optional ModelContextRegisterToolOptions options = {});
+interface ToolManager : EventTarget {
+  Promise<undefined> registerTool(ToolManagerTool tool,
+      optional ToolManagerRegisterToolOptions options = {});
   undefined waitForToolsUntil(Promise<any> promise);
-  Promise<sequence<Tool>> getTools(optional ModelContextGetToolOptions options = {});
-  Promise<DOMString> executeTool(Tool tool, optional object inputObject, optional ModelContextExecuteToolOptions options = {});
-
-  attribute EventHandler ontoolchange;
   attribute EventHandler ontoolactivated;
   attribute EventHandler ontoolcancel;
 };
 
-dictionary ModelContextTool {
+[Exposed=Window, SecureContext]
+interface ModelContext : EventTarget {
+  Promise<sequence<Tool>> getTools(optional ModelContextGetToolOptions options = {});
+  attribute EventHandler ontoolchange;
+};
+
+dictionary ToolManagerTool {
   required DOMString name;
-  // Because `title` is for display in possibly native UIs, this must be a `USVString`.
-  // See https://w3ctag.github.io/design-principles/#idl-string-types.
+  NaturalLanguageProperties naturalLanguageProperties;
+  required ToolExecuteCallback execute;
+};
+
+dictionary NaturalLanguageProperties {
   USVString title;
   required DOMString description;
-  object inputSchema;
-  object outputSchema;
-  required ToolExecuteCallback execute;
+  required object inputSchema;
+  required object outputSchema;
   ToolAnnotations annotations;
 };
 
@@ -37,10 +46,11 @@ dictionary ToolExecuteCallbackOptions {
   required AbortSignal signal;
 };
 
-callback ToolExecuteCallback = Promise<any> (object inputObject, ToolExecuteCallbackOptions options);
+callback ToolExecuteCallback = Promise<any> (object inputObject,
+                                             ToolExecuteCallbackOptions options);
 
-dictionary ModelContextRegisterToolOptions {
-  sequence<USVString> exposedTo;
+dictionary ToolManagerRegisterToolOptions {
+  sequence<USVString> exposedTo = [];
   AbortSignal signal;
 };
 
@@ -48,16 +58,13 @@ dictionary ModelContextGetToolOptions {
   sequence<USVString> fromOrigins;
 };
 
-dictionary ModelContextExecuteToolOptions {
+dictionary ToolExecuteOptions {
   AbortSignal signal;
 };
 
 [Exposed=Window, SecureContext]
 interface Tool {
   readonly attribute DOMString name;
-  // `title` can be exposed as a `DOMString` since it was taken in by a
-  // `USVString`, meaning all unmatched surrogate processing has already been
-  // done, and there's no need to do it again on tool exposure.
   readonly attribute DOMString title;
   readonly attribute DOMString description;
   readonly attribute object? inputSchema;
@@ -65,6 +72,8 @@ interface Tool {
   readonly attribute WindowProxy? source;
   readonly attribute USVString origin;
   readonly attribute object? annotations;
+  Promise<DOMString> execute(optional object inputObject,
+                             optional ToolExecuteOptions options = {});
 };
 
 [Exposed=Window, SecureContext]

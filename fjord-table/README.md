@@ -1,9 +1,26 @@
 # Fjord Table: a WebMCP demo
 
+> **December 2026 dual-shape status.**
+> Chrome 159 stable / 160 early stable expose the flat `document.modelContext`
+> shape; spec text through PR #429 (22 December 2026) moves registration and
+> `waitForToolsUntil()` to `window.toolManager`, nests agent-visible fields
+> under `naturalLanguageProperties` (optional as a whole; `description`,
+> `inputSchema` and `outputSchema` required inside it), runs discovered tools
+> as `tool.execute()` (`Promise<DOMString>`), and leaves `document.modelContext`
+> with `getTools()` + `ontoolchange` only. No Chrome build shipping
+> `toolManager` was verified here. Code in this folder was run on
+> 23 December 2026 on Chromium 156 (flat shape and mocks; the spec shape
+> only where a `toolManager` mock exists); dated results below are
+> historical unless they say December 2026.
+> `dual-shape.js` is the helper file behind Listing 5.3. `dev/` holds
+> both mocks: `model-context-mock.js` (Chrome flat shape) and
+> `tool-manager-mock.js` (spec shape), injected one at a time by tests.
+
+
 Fjord Table is a fictional restaurant on the Oslo waterfront and the running example in *Tools, Not Clicks*, chapters 4 and 5. This folder is a small booking site in plain HTML, CSS and JavaScript modules. It has no build step and no dependencies at run time.
 
 - **In any browser** it works as an ordinary booking page: pick a date, time and party size, choose a time, confirm.
-- **Where `document.modelContext` exists** (Chrome with the WebMCP flag or origin trial), it also registers two WebMCP tools: `search_availability` and `book_table`.
+- **Where WebMCP exists** — Chrome flat `document.modelContext` (flag or origin trial, Chrome 159 stable / 160 early stable in December 2026) or, by feature detection, spec-text `window.toolManager` — it also registers two WebMCP tools: `search_availability` and `book_table`.
 
 The tool code is copied from the chapter listings, so the repo and the book match. Where a listing calls something the book never shows (the booking backend, the booking panel, `localizeTool()`), the demo adds the minimum needed to make it run. Each addition is listed below.
 
@@ -61,6 +78,7 @@ For scripted tests, the same switch is `--enable-features=WebMCPTesting` on the 
 | `app.js`, `index.html`, `styles.css` | none | Page wiring: three views (Home, Menu, Book a table), the human search form, the WebMCP status bar, and the tool-language switch. |
 | `dev/in-page-agent.js` | Listing 4.2 (ch. 4) | Verbatim. Paste it into the console, or import it from a module, to act as an in-page agent. |
 | `dev/model-context-mock.js` | none | **Test-only.** A small stand-in for `document.modelContext`, following the 13 Oct 2026 draft. The app never loads it. |
+| `dev/tool-manager-mock.js` | none | **Test-only.** A small stand-in for the spec shape (`window.toolManager` + discovery-only `document.modelContext`, spec text through PR #429). The app never loads it; `npm test` uses it to exercise the helper's regroup-and-throw path. |
 | `tests/run-tests.mjs` | none | End-to-end tests (Playwright). |
 
 Patterns from chapter 5 you can watch in action:

@@ -1,5 +1,25 @@
 # Chapter 15: Browser Support and the Standards Road
 
+> **December 2026 dual-shape status.**
+> Chrome 159 stable / 160 early stable expose the flat `document.modelContext`
+> shape; spec text through PR #429 (22 December 2026) moves registration and
+> `waitForToolsUntil()` to `window.toolManager`, nests agent-visible fields
+> under `naturalLanguageProperties` (optional as a whole; `description`,
+> `inputSchema` and `outputSchema` required inside it), runs discovered tools
+> as `tool.execute()` (`Promise<DOMString>`), and leaves `document.modelContext`
+> with `getTools()` + `ontoolchange` only. No Chrome build shipping
+> `toolManager` was verified here. Code in this folder was run on
+> 23 December 2026 on Chromium 156 (flat shape and mocks; the spec shape
+> only where a `toolManager` mock exists); dated results below are
+> historical unless they say December 2026.
+> In this folder: Chrome 159 is stable and Chrome 160 is in early stable
+> (stable scheduled 5 January 2027) with the flat shape; spec text through
+> PR #429 (22 December 2026) describes `window.toolManager`, not verified
+> shipping in a Chrome build. Origin-trial extension to Chrome 166 /
+> 25 May 2027 and the ship-before-166 plan are December 2026 reporting,
+> not primary-verified here. Snapshots below are historical.
+
+
 Examples for Chapter 15 of *Tools, Not Clicks: Building Agent-Ready Websites with WebMCP*.
 
 | File | Listing | What it is |

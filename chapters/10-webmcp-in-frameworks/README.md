@@ -1,5 +1,25 @@
 # Chapter 10: WebMCP in Frameworks
 
+> **December 2026 dual-shape status.**
+> Chrome 159 stable / 160 early stable expose the flat `document.modelContext`
+> shape; spec text through PR #429 (22 December 2026) moves registration and
+> `waitForToolsUntil()` to `window.toolManager`, nests agent-visible fields
+> under `naturalLanguageProperties` (optional as a whole; `description`,
+> `inputSchema` and `outputSchema` required inside it), runs discovered tools
+> as `tool.execute()` (`Promise<DOMString>`), and leaves `document.modelContext`
+> with `getTools()` + `ontoolchange` only. No Chrome build shipping
+> `toolManager` was verified here. Code in this folder was run on
+> 23 December 2026 on Chromium 156 (flat shape and mocks; the spec shape
+> only where a `toolManager` mock exists); dated results below are
+> historical unless they say December 2026.
+> In this folder: framework wrappers, `usewebmcp` and the Angular listings
+> register through the flat shape; none was verified against
+> `window.toolManager` / `naturalLanguageProperties` in this pass, and
+> `waitForToolsUntil()` changes host on the spec shape. Listings 10.1,
+> 10.8 and 10.12 carry the dual-shape handling inline, byte-identical to
+> the book; the framework wrappers still need an upstream update.
+
+
 Runnable code for chapter 10 of *Tools, Not Clicks: Building Agent-Ready Websites with WebMCP*.
 Every listing in the chapter is a file here, byte-identical to the book (`node check-listings.mjs path/to/manuscript/10-webmcp-in-frameworks.md` verifies it).
 

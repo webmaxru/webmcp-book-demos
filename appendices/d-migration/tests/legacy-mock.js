@@ -1,3 +1,6 @@
+// December 2026 label: legacy navigator.modelContext mock only, for the
+// deliberately-old "before" listings. It models neither December 2026
+// shape (Chrome flat document.modelContext, spec window.toolManager).
 // DEV-ONLY: a stand-in for the early-2026 navigator.modelContext shape, so the
 // "before" listings can be exercised. Installed only when ?mock is in the URL.
 if (window.legacyMock && !('modelContext' in navigator)) {

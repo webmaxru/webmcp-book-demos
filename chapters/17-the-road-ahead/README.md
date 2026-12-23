@@ -1,5 +1,22 @@
 # Chapter 17: The Road Ahead
 
+> **December 2026 dual-shape status.**
+> Chrome 159 stable / 160 early stable expose the flat `document.modelContext`
+> shape; spec text through PR #429 (22 December 2026) moves registration and
+> `waitForToolsUntil()` to `window.toolManager`, nests agent-visible fields
+> under `naturalLanguageProperties` (optional as a whole; `description`,
+> `inputSchema` and `outputSchema` required inside it), runs discovered tools
+> as `tool.execute()` (`Promise<DOMString>`), and leaves `document.modelContext`
+> with `getTools()` + `ontoolchange` only. No Chrome build shipping
+> `toolManager` was verified here. Code in this folder was run on
+> 23 December 2026 on Chromium 156 (flat shape and mocks; the spec shape
+> only where a `toolManager` mock exists); dated results below are
+> historical unless they say December 2026.
+> Listing 17.2 (`src/adapter.js`) embeds the dual-shape helper; Listing 17.3
+> (`src/probe.js`) probes the flat home. The mock in `dev/` is a Chrome
+> flat-shape mock, not a `toolManager` mock.
+
+
 Runnable examples for chapter 17 of *Tools, Not Clicks: Building Agent-Ready Websites with WebMCP*. They belong to **Trailhead**, the book's fictional Norwegian outdoor-gear store, and show how to build so that today's tools survive tomorrow's API: tools as plain data, one adapter that knows the WebMCP API shape, and a probe that reports what a browser actually supports.
 
 Every file under `src/` that maps to a listing is byte-identical to the code printed in the chapter (the tests check this when `CHAPTER_MD` points at the chapter's Markdown).

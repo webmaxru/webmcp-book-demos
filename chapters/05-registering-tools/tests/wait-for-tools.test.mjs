@@ -11,14 +11,17 @@ import { fileURLToPath } from 'node:url';
 
 const ROOT = fileURLToPath(new URL('..', import.meta.url));
 const source = await readFile(path.join(ROOT, 'wait-for-tools.js'));
+const agentTools = await readFile(path.join(ROOT, 'agent-tools.js'));
 execFileSync(process.execPath, ['--check', path.join(ROOT, 'wait-for-tools.js')]);
+execFileSync(process.execPath, ['--check', path.join(ROOT, 'agent-tools.js')]);
 
 let server, base, chrome, plain;
 before(async () => {
   server = createServer((req, res) => {
-    if (new URL(req.url, 'http://x').pathname === '/wait-for-tools.js') {
+    const pathname = new URL(req.url, 'http://x').pathname;
+    if (pathname === '/wait-for-tools.js' || pathname === '/agent-tools.js') {
       res.writeHead(200, { 'content-type': 'text/javascript' });
-      return res.end(source);
+      return res.end(pathname === '/wait-for-tools.js' ? source : agentTools);
     }
     res.writeHead(200, { 'content-type': 'text/html' });
     res.end('<!doctype html><title>waitForToolsUntil</title>');
@@ -151,19 +154,23 @@ test('Chrome 160 shim: the batch promise stays pending through registration and 
       return {
         successPending,
         successStatuses: successResults.map((result) => result.status),
+        successValues: successResults.map((result) => result.value),
         successNames,
         rollbackPending,
         failStatuses: failResults.map((result) => result.status),
-        failReason: failResults[1].reason?.name,
+        failValues: failResults.map((result) => result.value),
         namesAfterRollback: [...registered.keys()].sort(),
       };
     });
     assert.equal(report.successPending, true);
     assert.deepEqual(report.successStatuses, ['fulfilled', 'fulfilled']);
+    assert.deepEqual(report.successValues, [true, true]);
     assert.deepEqual(report.successNames, ['alpha', 'beta']);
     assert.equal(report.rollbackPending, true);
-    assert.deepEqual(report.failStatuses, ['fulfilled', 'rejected']);
-    assert.equal(report.failReason, 'InvalidStateError');
+    // Listing 5.3's helper resolves false on a platform refusal; Listing 5.7
+    // counts that false as failure and rolls the batch back.
+    assert.deepEqual(report.failStatuses, ['fulfilled', 'fulfilled']);
+    assert.deepEqual(report.failValues, [true, false]);
     assert.deepEqual(report.namesAfterRollback, ['alpha', 'beta']);
     assert.deepEqual(errors, []);
   } finally {
@@ -219,7 +226,8 @@ test('Chrome 160 shim: InvalidStateError and NotAllowedError still return the ba
           pending,
           samePromise: batch === seen.at(-1),
           statuses: results?.map((result) => result.status) ?? null,
-          reason: results?.[1]?.reason?.name ?? null,
+        values: results?.map((result) => result.value) ?? null,
+          values: results?.map((result) => result.value) ?? null,
           names: [...registered.keys()].sort(),
         });
       }
@@ -230,8 +238,8 @@ test('Chrome 160 shim: InvalidStateError and NotAllowedError still return the ba
       assert.equal(item.thrown, null, item.name);
       assert.equal(item.pending, true, JSON.stringify(item));
       assert.equal(item.samePromise, true, item.name);
-      assert.deepEqual(item.statuses, ['fulfilled', 'rejected'], item.name);
-      assert.equal(item.reason, 'InvalidStateError', item.name);
+      assert.deepEqual(item.statuses, ['fulfilled', 'fulfilled'], item.name);
+      assert.deepEqual(item.values, [true, false], item.name);
       assert.deepEqual(item.names, [], JSON.stringify(item));
     }
     assert.deepEqual(errors, []);
@@ -290,6 +298,7 @@ test('Chrome 160 shim: any other synchronous error from waitForToolsUntil propag
           returnedUnset: returned === 'unset',
           pending,
           statuses: results?.map((result) => result.status) ?? null,
+          values: results?.map((result) => result.value) ?? null,
           names: [...registered.keys()].sort(),
         });
       }
@@ -300,7 +309,8 @@ test('Chrome 160 shim: any other synchronous error from waitForToolsUntil propag
       assert.equal(item.thrown, item.name, JSON.stringify(item));
       assert.equal(item.returnedUnset, true, JSON.stringify(item));
       assert.equal(item.pending, true, JSON.stringify(item));
-      assert.deepEqual(item.statuses, ['fulfilled', 'rejected'], JSON.stringify(item));
+      assert.deepEqual(item.statuses, ['fulfilled', 'fulfilled'], JSON.stringify(item));
+      assert.deepEqual(item.values, [true, false], JSON.stringify(item));
       assert.deepEqual(item.names, [], JSON.stringify(item));
     }
     assert.deepEqual(errors, []);

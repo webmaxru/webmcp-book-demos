@@ -1,6 +1,10 @@
-// Listing 5.3 (Chapter 5): a defensive registration helper. Unchanged from the book.
+// Listing 5.3 (Chapter 5): a defensive registration helper.
+// December 2026 dual-shape text; not run or tested in that pass. The book
+// listing must sync byte-identically with this file and dual-shape.js.
 // agent-tools.js, loaded with <script type="module">
-export const webmcpAvailable = 'modelContext' in document;
+import { registerAgentTool as registerAgentToolRaw, webmcpShape } from './dual-shape.js';
+
+export const webmcpAvailable = webmcpShape() !== null;
 
 if (!webmcpAvailable && !window.isSecureContext) {
   console.info('WebMCP needs a secure context (HTTPS or localhost).');
@@ -10,16 +14,20 @@ if (!webmcpAvailable && !window.isSecureContext) {
 export async function registerAgentTool(tool, options = {}) {
   if (!webmcpAvailable) return false;
   try {
-    await document.modelContext.registerTool(tool, options);
+    await registerAgentToolRaw(tool, options);
     return true;
   } catch (err) {
+    // A missing description/inputSchema/outputSchema is a programming
+    // error (Listing 5.3 policy). It throws. It is not a platform failure.
+    if (err instanceof TypeError && /needs description/.test(err.message)) throw err;
     // The view closed (signal aborted) before registration finished: not an error.
     if (options.signal?.aborted) return false;
     // NotAllowedError   – the "tools" permissions policy blocks this frame
     // InvalidStateError – duplicate or malformed name, empty description,
     //                     or a document that is no longer fully active
-    // TypeError         – a required member is missing, or the schema
-    //                     can't be serialized to JSON
+    // TypeError         – a required member is missing, the schema can't
+    //                     be serialized to JSON, or it serializes to a
+    //                     non-object (arrays excepted; spec text, Dec 2026)
     // SecurityError     – an exposedTo entry isn't a secure origin (Chapter 7)
     console.warn(`WebMCP: "${tool.name}" was not registered`, err.name, err.message);
     return false;

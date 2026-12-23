@@ -3,12 +3,16 @@
 // Listing 4.1 prints the same registration without outputSchema.
 import { availability } from './availability.js';
 import { bookingPanel } from './booking-panel.js';
+import { registerAgentTool, webmcpShape } from './dual-shape.js';
 
 // Progressive enhancement: do nothing where WebMCP isn't available.
-if ('modelContext' in document) {
+// December 2026: the flat definition below registers as-is on the Chrome
+// shape and converts to naturalLanguageProperties on the spec shape.
+// Not run or tested in the December 2026 text pass.
+if (webmcpShape() !== null) {
   const agentTools = new AbortController();
 
-  await document.modelContext.registerTool({
+  await registerAgentTool({
     name: 'search_availability',
     title: 'Search available tables',
     description:

@@ -3,7 +3,10 @@ export async function runTool(tool, input, { stop, timeoutMs = 15000 } = {}) {
   const signal = AbortSignal.any([stop, AbortSignal.timeout(timeoutMs)]);
   const hints = tool.annotations ?? {};
   try {
-    const text = await document.modelContext.executeTool(tool, input, { signal });
+    // Spec text: tool.execute(). Chrome trial shape: executeTool().
+    const text = typeof tool.execute === 'function'
+      ? await tool.execute(input, { signal })
+      : await document.modelContext.executeTool(tool, input, { signal });
     let value = text;
     try { value = JSON.parse(text); } catch { /* plain string result */ }
     return {

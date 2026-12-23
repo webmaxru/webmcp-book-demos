@@ -1,5 +1,26 @@
 # Chapter 7 — Frames, Origins and Page-Embedded Agents (Helpdesk Widget)
 
+> **December 2026 dual-shape status.**
+> Chrome 159 stable / 160 early stable expose the flat `document.modelContext`
+> shape; spec text through PR #429 (22 December 2026) moves registration and
+> `waitForToolsUntil()` to `window.toolManager`, nests agent-visible fields
+> under `naturalLanguageProperties` (optional as a whole; `description`,
+> `inputSchema` and `outputSchema` required inside it), runs discovered tools
+> as `tool.execute()` (`Promise<DOMString>`), and leaves `document.modelContext`
+> with `getTools()` + `ontoolchange` only. No Chrome build shipping
+> `toolManager` was verified here. Code in this folder was run on
+> 23 December 2026 on Chromium 156 (flat shape and mocks; the spec shape
+> only where a `toolManager` mock exists); dated results below are
+> historical unless they say December 2026.
+> In this folder: `getTools({ fromOrigins })` and `toolchange` are unchanged
+> in both shapes; registration and execution diverge (`toolManager` /
+> `tool.execute()` in spec text), `exposedTo` defaults to `[]` there, and
+> generic tools without `naturalLanguageProperties` are discoverable by
+> other documents but not exposed to the browser agent. Listings 7.3,
+> 7.6, 7.7 and 7.9 carry the dual-shape handling inline, byte-identical
+> to the book.
+
+
 Runnable code for chapter 7 of *Tools, Not Clicks: Building Agent-Ready Websites with WebMCP*.
 
 Two fictional companies, two origins:

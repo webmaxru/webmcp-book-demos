@@ -13,7 +13,7 @@ export function deploymentHeaders(env = process.env) {
     // Who may register tools: this origin only (the default, stated explicitly).
     'Permissions-Policy': env.TOOLS_POLICY ?? 'tools=(self)'
   };
-  // The WebMCP origin-trial token registered for this origin (Chrome 149–162).
+  // The WebMCP origin-trial token registered for this origin.
   if (env.WEBMCP_OT_TOKEN) headers['Origin-Trial'] = env.WEBMCP_OT_TOKEN;
   return headers;
 }

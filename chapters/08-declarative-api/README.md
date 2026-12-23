@@ -1,5 +1,23 @@
 # Chapter 8: The Declarative API: Forms as Tools
 
+> **December 2026 dual-shape status.**
+> Chrome 159 stable / 160 early stable expose the flat `document.modelContext`
+> shape; spec text through PR #429 (22 December 2026) moves registration and
+> `waitForToolsUntil()` to `window.toolManager`, nests agent-visible fields
+> under `naturalLanguageProperties` (optional as a whole; `description`,
+> `inputSchema` and `outputSchema` required inside it), runs discovered tools
+> as `tool.execute()` (`Promise<DOMString>`), and leaves `document.modelContext`
+> with `getTools()` + `ontoolchange` only. No Chrome build shipping
+> `toolManager` was verified here. Code in this folder was run on
+> 23 December 2026 on Chromium 156 (flat shape and mocks; the spec shape
+> only where a `toolManager` mock exists); dated results below are
+> historical unless they say December 2026.
+> In this folder: the declarative API remains out of the spec and
+> Chrome-only in December 2026; its event target and behaviour under the
+> spec `toolManager` shape are undefined. Keep an imperative twin. The
+> status block below is the October/November 2026 record, not current.
+
+
 Runnable code for Chapter 8 of *Tools, Not Clicks: Building Agent-Ready Websites with WebMCP*.
 Fjord Table's search and booking forms become WebMCP tools through HTML attributes (`toolname`,
 `tooldescription`, `toolparamdescription`, `toolautosubmit`), with `SubmitEvent.agentInvoked` /

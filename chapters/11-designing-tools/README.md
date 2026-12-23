@@ -1,5 +1,23 @@
 # Chapter 11 examples: Designing Tools Agents Can Actually Use
 
+> **December 2026 dual-shape status.**
+> Chrome 159 stable / 160 early stable expose the flat `document.modelContext`
+> shape; spec text through PR #429 (22 December 2026) moves registration and
+> `waitForToolsUntil()` to `window.toolManager`, nests agent-visible fields
+> under `naturalLanguageProperties` (optional as a whole; `description`,
+> `inputSchema` and `outputSchema` required inside it), runs discovered tools
+> as `tool.execute()` (`Promise<DOMString>`), and leaves `document.modelContext`
+> with `getTools()` + `ontoolchange` only. No Chrome build shipping
+> `toolManager` was verified here. Code in this folder was run on
+> 23 December 2026 on Chromium 156 (flat shape and mocks; the spec shape
+> only where a `toolManager` mock exists); dated results below are
+> historical unless they say December 2026.
+> In this folder: design for `outputSchema` as required — it is optional on
+> the Chrome flat shape but required inside `naturalLanguageProperties`
+> for agent-visible tools in spec text. Several listings below omit it and
+> need real output schemas in the book sync.
+
+
 Runnable code for Chapter 11 of *Tools, Not Clicks: Building Agent-Ready Websites with WebMCP*.
 Two projects: **Trailhead** (catalogue and cart tools redesigned) and the **Supportly Helpdesk Widget**
 from Chapter 7 (its three tools rewritten from the model's side).

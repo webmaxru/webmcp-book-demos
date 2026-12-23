@@ -1,5 +1,22 @@
 # Appendix E: from RegisteredTool to Tool
 
+> **December 2026 dual-shape status.**
+> Chrome 159 stable / 160 early stable expose the flat `document.modelContext`
+> shape; spec text through PR #429 (22 December 2026) moves registration and
+> `waitForToolsUntil()` to `window.toolManager`, nests agent-visible fields
+> under `naturalLanguageProperties` (optional as a whole; `description`,
+> `inputSchema` and `outputSchema` required inside it), runs discovered tools
+> as `tool.execute()` (`Promise<DOMString>`), and leaves `document.modelContext`
+> with `getTools()` + `ontoolchange` only. No Chrome build shipping
+> `toolManager` was verified here. Code in this folder was run on
+> 23 December 2026 on Chromium 156 (flat shape and mocks; the spec shape
+> only where a `toolManager` mock exists); dated results below are
+> historical unless they say December 2026.
+> Listing E.1 (`read-tool.js`) reads `Tool` fields and did not change in
+> December; execution afterwards feature-detects `tool.execute()` versus
+> `executeTool()`. Results below are historical Chromium 156 / shim results.
+
+
 Companion folder for Appendix E of *Tools, Not Clicks*. Listing E.1 is `read-tool.js`, byte-identical to the book.
 
 | File | In the book |

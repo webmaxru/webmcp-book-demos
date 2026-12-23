@@ -1,5 +1,25 @@
 # Chapter 12 · Threat Models for Tool-Exposing Pages
 
+> **December 2026 dual-shape status.**
+> Chrome 159 stable / 160 early stable expose the flat `document.modelContext`
+> shape; spec text through PR #429 (22 December 2026) moves registration and
+> `waitForToolsUntil()` to `window.toolManager`, nests agent-visible fields
+> under `naturalLanguageProperties` (optional as a whole; `description`,
+> `inputSchema` and `outputSchema` required inside it), runs discovered tools
+> as `tool.execute()` (`Promise<DOMString>`), and leaves `document.modelContext`
+> with `getTools()` + `ontoolchange` only. No Chrome build shipping
+> `toolManager` was verified here. Code in this folder was run on
+> 23 December 2026 on Chromium 156 (flat shape and mocks; the spec shape
+> only where a `toolManager` mock exists); dated results below are
+> historical unless they say December 2026.
+> In this folder: `naturalLanguageProperties` text is still untrusted input
+> to the agent (the prompt-injection surface moves, it does not shrink),
+> annotations remain untrusted hints, and generic tools without
+> `naturalLanguageProperties` must not be treated as agent-exposed. The
+> `registerTool()` wrapper attack below targets the flat host; the same
+> wrapping applies to `window.toolManager.registerTool`.
+
+
 Runnable examples for Chapter 12 of *Tools, Not Clicks: Building Agent-Ready Websites with WebMCP*.
 Every listing file below is byte-identical to the code printed in the chapter.
 
