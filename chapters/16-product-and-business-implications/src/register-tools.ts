@@ -1,5 +1,5 @@
 // register-tools.ts: the catalog decides what agents see; code supplies behaviour.
-import { toolCatalog, type ToolName } from './tool-catalog.js';
+import { toolCatalog, type CatalogEntry, type ToolName } from './tool-catalog.js';
 import { withMeasurement, type ToolCallRecord } from './measure.js';
 import { noteAgentAssist } from './attribution.js';
 import { schemas, handlers } from './trailhead-tools.js';   // the store's own code
@@ -24,7 +24,12 @@ export async function registerTrailheadTools(signal: AbortSignal): Promise<void>
         title: entry.title,
         description: entry.description,
         inputSchema: schemas[name],
-        annotations: entry.annotations,
+        annotations: {
+          readOnlyHint: (entry.annotations as CatalogEntry['annotations']).effectHint === 'none',
+          consequentialHint: (entry.annotations as CatalogEntry['annotations']).effectHint === 'consequential',
+          untrustedContentHint: (entry.annotations as CatalogEntry['annotations']).outputTrustHint === 'untrusted',
+          debugging: (entry.annotations as CatalogEntry['annotations']).audienceHint === 'developer',
+        },
         // Delegate, so the store can swap a handler without re-registering.
         execute: (input, options) => handlers[name](input, options),
       };

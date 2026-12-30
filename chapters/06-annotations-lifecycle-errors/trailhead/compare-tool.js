@@ -1,11 +1,13 @@
 import { catalog } from './store.js';
 import { tracked } from './tool-lifecycle.js';
+import { registerAgentTool } from './agent-tools.js';
 
 const PAGE_DEADLINE_MS = 8000;   // Trailhead's own limit, independent of the agent
 
 export function registerCompareTool(signal) {
-  return document.modelContext.registerTool({
+  return registerAgentTool({
     name: 'compare_products',
+    naturalLanguageProperties: {
     title: 'Compare products',
     description:
       'Compare 2 to 4 products side by side: price, weight, season rating, ' +
@@ -18,7 +20,9 @@ export function registerCompareTool(signal) {
       },
       required: ['skus']
     },
-    annotations: { readOnlyHint: true },
+    outputSchema: { type: 'object', properties: { status: { type: 'string' }, code: { type: 'string' }, message: { type: 'string' }, rows: { type: 'array' }, missing: { type: 'array' } }, required: ['status'] },
+    annotations: { effectHint: 'none' },
+    },
     execute: tracked('compare_products', async ({ skus }, { signal }) => {
       if (!Array.isArray(skus) || skus.length < 2 || skus.length > 4) {
         return { status: 'error', code: 'INVALID_INPUT', message: 'Provide 2 to 4 SKUs in "skus".' };

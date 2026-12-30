@@ -1,11 +1,13 @@
 import { catalog } from './store.js';
 import { showProducts } from './ui.js';
+import { registerAgentTool } from './agent-tools.js';
 
 const CATEGORIES = ['tents', 'sleeping-bags', 'backpacks', 'footwear', 'clothing'];
 
 export async function registerProductTools(signal) {
-  await document.modelContext.registerTool({
+  await registerAgentTool({
     name: 'search_products',
+    naturalLanguageProperties: {
     title: 'Search products',
     description:
       'Search the Trailhead catalogue by keyword, with an optional category, ' +
@@ -21,7 +23,9 @@ export async function registerProductTools(signal) {
       },
       required: ['query']
     },
-    annotations: { readOnlyHint: true },                               // ①
+    outputSchema: { type: 'object', properties: { products: { type: 'array' } }, required: ['products'] },
+    annotations: { effectHint: 'none' },                               // ①
+    },
     async execute({ query, category, maxPrice, inStockOnly = false }, { signal }) {
       if (typeof query !== 'string' || query.trim() === '') {
         return { status: 'error', code: 'INVALID_INPUT',
@@ -37,8 +41,9 @@ export async function registerProductTools(signal) {
     }
   }, { signal });
 
-  await document.modelContext.registerTool({
+  await registerAgentTool({
     name: 'get_product_reviews',
+    naturalLanguageProperties: {
     title: 'Read customer reviews',
     description:
       'Return up to five recent customer reviews for one product, by SKU. ' +
@@ -48,7 +53,9 @@ export async function registerProductTools(signal) {
       properties: { sku: { type: 'string', description: 'Product SKU from search_products' } },
       required: ['sku']
     },
-    annotations: { readOnlyHint: true, untrustedContentHint: true },  // ②
+    outputSchema: { type: 'object', properties: { sku: { type: 'string' }, averageRating: { type: 'number' }, reviews: { type: 'array' } }, required: ['sku', 'reviews'] },
+    annotations: { effectHint: 'none', outputTrustHint: 'untrusted' },  // ②
+    },
     async execute({ sku }, { signal }) {
       const product = catalog.get(sku);
       if (!product) {

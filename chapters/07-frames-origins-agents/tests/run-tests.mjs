@@ -315,7 +315,7 @@ try {
       assert.deepEqual(led[2], ['find_invoice']);
       const [tabId, frameId] = sup[0].split(':').map(Number);
       const reply = await sw.evaluate(([t, f]) => self.toolInspector.runTool(t, f, 'search_articles', { query: 'bank' }), [tabId, frameId]);
-      assert.equal(JSON.parse(reply.result).articles[0].title, 'Connecting your bank account');
+      assert.equal((typeof reply.result === 'string' ? JSON.parse(reply.result) : reply.result).articles[0].title, 'Connecting your bank account');
       console.log('   extension saw:', JSON.stringify(frames));
     } finally { await ctx.close(); }
   });

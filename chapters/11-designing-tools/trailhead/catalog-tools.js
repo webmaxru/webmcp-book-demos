@@ -1,6 +1,7 @@
 import { catalog } from './store.js';
 import { checkArgs } from '../shared/validate.js';
 import { fail } from '../shared/results.js';
+import { registerAgentTool } from './agent-tools.js';
 
 const LIMIT = 10;
 
@@ -27,15 +28,18 @@ const compareSchema = {
 };
 
 export async function registerCatalogTools(signal) {
-  await document.modelContext.registerTool({
+  await registerAgentTool({
     name: 'search_products',
+    naturalLanguageProperties: {
     title: 'Search products',
     description:
       'Search the Trailhead outdoor-gear catalogue. Returns up to 10 products, best match ' +
       'first, each with SKU, name, price in NOK, rating and whether it is in stock, plus the ' +
       'total number of matches. Does not change the cart.',
     inputSchema: searchSchema,
-    annotations: { readOnlyHint: true },
+    outputSchema: { type: 'object', properties: { products: { type: 'array' }, total: { type: 'integer' }, note: { type: 'string' } }, required: ['products', 'total'] },
+    annotations: { effectHint: 'none' },
+    },
     async execute(args) {
       const invalid = checkArgs(searchSchema, args);
       if (invalid) return invalid;
@@ -56,14 +60,17 @@ export async function registerCatalogTools(signal) {
     },
   }, { signal });
 
-  await document.modelContext.registerTool({
+  await registerAgentTool({
     name: 'compare_products',
+    naturalLanguageProperties: {
     title: 'Compare products',
     description:
       'Compare 2 to 4 products side by side. Returns one row per attribute (price in NOK, ' +
       'rating, stock, weight in grams and the specs of that category) with each product\'s value.',
     inputSchema: compareSchema,
-    annotations: { readOnlyHint: true },
+    outputSchema: { type: 'object', properties: { status: { type: 'string' }, code: { type: 'string' }, message: { type: 'string' }, products: { type: 'array' }, rows: { type: 'array' } } },
+    annotations: { effectHint: 'none' },
+    },
     async execute(args) {
       const invalid = checkArgs(compareSchema, args);
       if (invalid) return invalid;

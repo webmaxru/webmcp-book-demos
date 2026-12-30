@@ -4,6 +4,7 @@ import { confirmTicket } from './widget-form.js';
 import { COPY, LIMITS, PRIORITIES } from './copy.js';
 import { checkArgs } from '../shared/validate.js';
 import { fail, refuse, cancelledByUser } from '../shared/results.js';
+import { registerAgentTool } from './agent-tools.js';
 
 const searchSchema = {
   type: 'object',
@@ -36,18 +37,20 @@ const statusSchema = {
   required: ['ticketId'],
 };
 
-export async function registerWidgetTools({ signal, exposedTo = [] }) {
-  const mc = document.modelContext;
-  const options = { signal, exposedTo };
+export async function registerWidgetTools({ signal, exposedToOrigins = [] }) {
+  const options = { signal, exposedToOrigins };
 
-  await mc.registerTool({
+  await registerAgentTool({
     name: 'search_articles',
+    naturalLanguageProperties: {
     title: COPY.searchArticles.title,
     description:
       'Search Supportly\'s help articles for how-to answers about Ledgerly. Returns up to ' +
       '5 articles, best match first, each with title, link and a short excerpt.',
     inputSchema: searchSchema,
-    annotations: { readOnlyHint: true },
+    outputSchema: { type: 'object', properties: { articles: { type: 'array' }, note: { type: 'string' } }, required: ['articles'] },
+    annotations: { effectHint: 'none' },
+    },
     async execute(args) {
       const invalid = checkArgs(searchSchema, args);
       if (invalid) return invalid;
@@ -59,15 +62,18 @@ export async function registerWidgetTools({ signal, exposedTo = [] }) {
     },
   }, options);
 
-  await mc.registerTool({
+  await registerAgentTool({
     name: 'create_ticket',
+    naturalLanguageProperties: {
     title: COPY.createTicket.title,                                       // ②
     description:
       'Open a support ticket with Supportly\'s team about a problem with Ledgerly. The user ' +
       'reviews and sends it in the help widget; their account and contact details are added ' +
       'automatically. Returns the ticket ID, e.g. SUP-1042, and when to expect a reply.',
     inputSchema: ticketSchema,                                            // ③
-    annotations: { consequentialHint: true },
+    outputSchema: { type: 'object', properties: { status: { type: 'string' }, code: { type: 'string' }, message: { type: 'string' }, ticketId: { type: 'string' }, expectedReply: { type: 'string' } }, required: ['status'] },
+    annotations: { effectHint: 'consequential' },
+    },
     async execute(args, { signal }) {
       const invalid = checkArgs(ticketSchema, args);
       if (invalid) return invalid;
@@ -92,15 +98,18 @@ export async function registerWidgetTools({ signal, exposedTo = [] }) {
     },
   }, options);
 
-  await mc.registerTool({
+  await registerAgentTool({
     name: 'get_ticket_status',
+    naturalLanguageProperties: {
     title: COPY.getTicketStatus.title,
     description:
       'Get the state of one of the user\'s Supportly tickets by its ID. Returns the ticket ' +
       'state (open, waiting_on_user or resolved), when it last changed, and the latest reply, ' +
       'quoted as its author wrote it.',
     inputSchema: statusSchema,
-    annotations: { readOnlyHint: true, untrustedContentHint: true },
+    outputSchema: { type: 'object', properties: { status: { type: 'string' }, code: { type: 'string' }, message: { type: 'string' }, ticketId: { type: 'string' }, ticketState: { type: 'string' }, updated: { type: 'string' }, latestReply: { type: 'string' } } },
+    annotations: { effectHint: 'none', outputTrustHint: 'untrusted' },
+    },
     async execute(args) {
       const invalid = checkArgs(statusSchema, args);
       if (invalid) return invalid;

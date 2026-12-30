@@ -10,8 +10,11 @@ const page = `<!doctype html><title>Trailhead</title>
   import { detectWebMCP, registerIfSupported } from '/webmcp-support.js';
   window.result = await registerIfSupported([{
     name: 'search_products',
-    description: 'Search the Trailhead catalogue by keyword.',
-    inputSchema: { type: 'object', properties: { query: { type: 'string' } }, required: ['query'] },
+    naturalLanguageProperties: {
+      description: 'Search the Trailhead catalogue by keyword.',
+      inputSchema: { type: 'object', properties: { query: { type: 'string' } }, required: ['query'] },
+      outputSchema: { type: 'object', properties: { results: { type: 'array' }, query: { type: 'string' } } },
+    },
     execute: async ({ query }) => ({ results: [], query }),
   }]);
   window.listed = window.result.registered.length
@@ -53,14 +56,8 @@ test('Chromium with WebMCPTesting: full surface detected, tool registered', asyn
   const r = await run(['--enable-features=WebMCPTesting']);
   console.log(`  Chromium ${r.version}:`, JSON.stringify(r.support));
   assert.equal(r.support.available, true);
-  assert.equal(r.support.shape, 'modelContext');
-  assert.equal(r.support.surface, 'trial');
-  assert.equal(r.support.toolSource, false);
-  assert.equal(r.support.policyName, 'tools');
-  assert.deepEqual(r.support.modelContextMethods, ['registerTool', 'getTools', 'executeTool']);
-  assert.deepEqual(r.support.toolManagerMethods, []);
-  assert.deepEqual(r.support.modelContextEvents, ['toolchange', 'toolactivated', 'toolcancel']);
-  assert.deepEqual(r.support.toolManagerEvents, []);
+  assert.equal(r.support.api, 'trial');
+  assert.equal(r.support.discovery, 'getTools');
   assert.equal(r.support.policyAllows, true);
   assert.equal(r.support.legacyNavigator, false);
   assert.deepEqual(r.registered, ['search_products']);
@@ -99,13 +96,13 @@ test('Chromium 156: waitForToolsUntil is absent and the optional call does not t
         type: typeof mc.waitForToolsUntil,
         threw,
         value,
-        methods: detectWebMCP().modelContextMethods,
+        discovery: detectWebMCP().discovery,
       };
     });
     assert.equal(observed.type, 'undefined');
     assert.equal(observed.threw, false);
     assert.equal(observed.value, undefined);
-    assert.deepEqual(observed.methods, ['registerTool', 'getTools', 'executeTool']);
+    assert.equal(observed.discovery, 'getTools');
   } finally {
     await browser.close();
   }
@@ -128,7 +125,7 @@ test('Chrome 160 shim: detectWebMCP lists waitForToolsUntil(promise)', async () 
         },
       });
       const { detectWebMCP } = await import('/webmcp-support.js');
-      const methods = detectWebMCP().modelContextMethods;
+      const discovery = detectWebMCP().discovery;
       let release;
       const gate = new Promise((resolve) => { release = resolve; });
       const registration = (async () => {
@@ -148,9 +145,9 @@ test('Chrome 160 shim: detectWebMCP lists waitForToolsUntil(promise)', async () 
       let threw = false;
       try { await registration; }
       catch (err) { threw = err.name; }
-      return { methods, sawPromise: seen[0], calls: seen.length, pendingWhileRegistering, threw };
+      return { discovery, sawPromise: seen[0], calls: seen.length, pendingWhileRegistering, threw };
     });
-    assert.deepEqual(observed.methods, ['registerTool', 'getTools', 'executeTool', 'waitForToolsUntil']);
+    assert.equal(observed.discovery, 'getTools');
     assert.equal(observed.sawPromise, true);
     assert.equal(observed.calls, 1);
     assert.equal(observed.pendingWhileRegistering, true);

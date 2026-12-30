@@ -8,10 +8,28 @@ function toolSource(tool) {
   return tool.source !== undefined ? tool.source : tool.window;
 }
 
+// Discovery, specified API first. The trial API in Chrome and Edge
+// discovers with document.modelContext.getTools() instead.
+async function discoverOwnTools() {
+  if (typeof ToolSource === 'function') {
+    return new ToolSource(window).tools;
+  }
+  return document.modelContext.getTools();
+}
+
+function executeDiscovered(tool, args) {
+  if (window.toolManager?.registerTool && typeof tool.execute === 'function') {
+    return tool.execute(args);
+  }
+  // Trial API: resolves to a JSON string.
+  return document.modelContext.executeTool(tool, args)
+    .then((text) => { try { return JSON.parse(text); } catch { return text; } });
+}
+
 async function report() {
-  if (!('modelContext' in document)) return;
+  if (!('toolManager' in window) && !('modelContext' in document)) return;
   try {
-    const tools = await document.modelContext.getTools();
+    const tools = await discoverOwnTools();
     chrome.runtime.sendMessage({
       type: 'tools',
       origin: location.origin,
@@ -32,13 +50,11 @@ async function report() {
 chrome.runtime.onMessage.addListener((msg, _sender, reply) => {
   if (msg.type !== 'execute') return;
   (async () => {
-    const tools = await document.modelContext.getTools();
+    const tools = await discoverOwnTools();
     const tool = tools.find((t) => t.name === msg.name && toolSource(t) === window);
     if (!tool) return reply({ error: 'NotFound' });
     try {
-      const result = typeof tool.execute === 'function'
-        ? await tool.execute(msg.args)
-        : await document.modelContext.executeTool(tool, msg.args);
+      const result = await executeDiscovered(tool, msg.args);
       reply({ result });
     } catch (err) {
       reply({ error: err.name });
@@ -47,5 +63,9 @@ chrome.runtime.onMessage.addListener((msg, _sender, reply) => {
   return true;   // we will reply asynchronously
 });
 
-document.modelContext?.addEventListener('toolchange', report);
+if (typeof ToolSource === 'function') {
+  new ToolSource(window).addEventListener('change', report);
+} else {
+  document.modelContext?.addEventListener('toolchange', report);
+}
 report();

@@ -27,7 +27,7 @@ showProducts(await catalog.search({ query: 'tent' }));
 
 // The agent layer: a progressive enhancement.
 const debug = import.meta.env?.DEV || new URLSearchParams(location.search).has('debug');
-if ('modelContext' in document) {
+if ('toolManager' in window || 'modelContext' in document) {
   const agentTools = new AbortController();
   const { signal } = agentTools;
   watchToolLifecycle({ signal });

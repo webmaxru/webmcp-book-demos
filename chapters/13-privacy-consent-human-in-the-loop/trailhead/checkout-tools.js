@@ -1,15 +1,18 @@
 // Trailhead's cart and checkout tools. The page, not the agent, owns the final step.
 import { confirmOrder } from './confirm-sheet.js';
+import { registerAgentTool } from './agent-tools.js';
 
 export async function registerCheckoutTools({ cart, account, orders, signal }) {
-  const mc = document.modelContext;
 
-  await mc.registerTool({
+  await registerAgentTool({
     name: 'get_cart',
+    naturalLanguageProperties: {
     title: 'View cart',
     description: 'List the items in the cart with prices in NOK and the order total.',
     inputSchema: { type: 'object', properties: {}, additionalProperties: false },
-    annotations: { readOnlyHint: true },
+    outputSchema: { type: 'object', properties: { lines: { type: 'array' }, total: { type: 'object' }, shipTo: { type: 'string' }, payWith: { type: 'string' } }, required: ['lines', 'total'] },
+    annotations: { effectHint: 'none' },
+    },
     async execute() {
       return {
         lines: cart.lines().map(({ sku, name, quantity, amount }) =>
@@ -21,15 +24,18 @@ export async function registerCheckoutTools({ cart, account, orders, signal }) {
     }
   }, { signal });
 
-  await mc.registerTool({
+  await registerAgentTool({
     name: 'checkout',
+    naturalLanguageProperties: {
     title: 'Place your order',
     description:
       'Start checkout for the current cart. Trailhead shows the order and the user ' +
       'places it on the page. Returns status "placed", or "cancelled_by_user" if the user ' +
       'backs out. Never charges without the user.',
     inputSchema: { type: 'object', properties: {}, additionalProperties: false },
-    annotations: { consequentialHint: true },
+    outputSchema: { type: 'object', properties: { status: { type: 'string' }, code: { type: 'string' }, message: { type: 'string' }, orderId: { type: 'string' }, total: { type: 'object' } }, required: ['status'] },
+    annotations: { effectHint: 'consequential' },
+    },
     async execute(_input, { signal: call }) {
       if (cart.lines().length === 0) {
         return { status: 'error', code: 'CART_EMPTY',

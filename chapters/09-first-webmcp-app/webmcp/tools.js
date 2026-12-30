@@ -6,6 +6,7 @@ const SEATING = ['window', 'indoor', 'terrace'];
 
 export const searchAvailability = {
   name: 'search_availability',
+  naturalLanguageProperties: {
   title: 'Search available tables',
   description: 'Find open tables at Fjord Table for a date and party size. ' +
     'Returns up to five time slots near the preferred time. Does not book anything.',
@@ -33,7 +34,8 @@ export const searchAvailability = {
     },
     required: ['date', 'partySize', 'slots']
   },
-  annotations: { readOnlyHint: true },
+  annotations: { effectHint: 'none' },
+  },
   async execute({ date, partySize, time, seating }, { signal }) {
     let slots = await availability.search({ date, time, partySize, signal });
     if (SEATING.includes(seating)) slots = slots.filter((s) => s.seating.includes(seating));
@@ -44,6 +46,7 @@ export const searchAvailability = {
 
 export const bookTable = {
   name: 'book_table',
+  naturalLanguageProperties: {
   title: 'Book a table',
   description: 'Book a slot returned by search_availability. Opens the filled-in ' +
     'booking form for the guest to confirm. Returns the status and, if booked, a reference.',
@@ -73,7 +76,8 @@ export const bookTable = {
       { properties: { status: { const: 'cancelled_by_user' } }, required: ['message'] }
     ]
   },
-  annotations: { consequentialHint: true },
+  annotations: { effectHint: 'consequential' },
+  },
   async execute(input, { signal }) {
     if (!/^\d{4}-\d{2}-\d{2}$/.test(input.date ?? '') || !/^\d{2}:\d{2}$/.test(input.time ?? '')
         || !Number.isInteger(input.partySize) || input.partySize < 1 || input.partySize > 12) {
@@ -90,61 +94,37 @@ export const bookTable = {
   }
 };
 
-// Transition registration: specified API first
-// (window.toolManager.registerTool(tool), one argument, agent fields
-// under naturalLanguageProperties), outgoing trial API
-// (document.modelContext, flat) as fallback. Feature-detect the
-// surface, never the browser version.
-function specifiedAnnotations(annotations) {
-  if (!annotations) return undefined;
-  const out = {};
-  if (annotations.effectHint !== undefined) out.effectHint = annotations.effectHint;
-  else if (annotations.consequentialHint) out.effectHint = 'consequential';
-  else if (annotations.readOnlyHint) out.effectHint = 'none';
-  if (annotations.outputTrustHint !== undefined) out.outputTrustHint = annotations.outputTrustHint;
-  else if (annotations.untrustedContentHint) out.outputTrustHint = 'untrusted';
-  if (annotations.audienceHint !== undefined) out.audienceHint = annotations.audienceHint;
-  else if (annotations.debugging) out.audienceHint = 'developer';
-  return Object.keys(out).length ? out : undefined;
-}
-
+// Transition registration, as in Listing 5.3. Write the specified tool:
+// name, naturalLanguageProperties, execute. Register it on
+// window.toolManager where present; in Chrome and Edge today, adapt it
+// to the trial API on document.modelContext. Feature-detect the API,
+// never the browser version.
 export async function registerAgentTool(tool, options = {}) {
-  const nlp = tool.naturalLanguageProperties ?? {};
-  const title = tool.title ?? nlp.title;
-  const description = tool.description ?? nlp.description;
-  const inputSchema = tool.inputSchema ?? nlp.inputSchema;
-  const outputSchema = tool.outputSchema ?? nlp.outputSchema;
-  const annotations = tool.annotations ?? nlp.annotations;
-  // Specified API first: one argument, signal/exposedToOrigins inside
-  // the tool, enum annotations. Trial fallback: flat tool + options.
-  if (typeof window.toolManager?.registerTool === 'function') {
-    if (!description || !inputSchema || !outputSchema) {
-      throw new TypeError(
-        `Tool "${tool.name}" needs description, inputSchema and outputSchema ` +
-        'to be exposed to the browser agent');
-    }
-    const signal = options.signal ?? tool.signal;
-    const exposedToOrigins = options.exposedToOrigins ?? options.exposedTo
-      ?? tool.exposedToOrigins;
-    const specified = specifiedAnnotations(annotations);
+  const { signal, exposedToOrigins = [] } = options;
+  if (window.toolManager?.registerTool) {
     return window.toolManager.registerTool({
-      name: tool.name,
-      naturalLanguageProperties: {
-        ...(title === undefined ? {} : { title }),
-        description, inputSchema, outputSchema,
-        ...(specified === undefined ? {} : { annotations: specified }),
-      },
-      execute: tool.execute,
-      ...(exposedToOrigins === undefined ? {} : { exposedToOrigins }),
-      ...(signal === undefined ? {} : { signal }),
+      ...tool, exposedToOrigins, ...(signal ? { signal } : {}),
     });
   }
-  return document.modelContext.registerTool(
-    { name: tool.name, title, description, inputSchema, outputSchema,
-      annotations, execute: tool.execute },
-    { signal: options.signal ?? tool.signal,
-      exposedTo: options.exposedTo ?? options.exposedToOrigins
-        ?? tool.exposedToOrigins });
+  const nl = tool.naturalLanguageProperties;
+  if (!nl) throw new TypeError(`Tool "${tool.name}" is generic and has no trial equivalent`);
+  const { title, description, inputSchema, outputSchema, annotations } = nl;
+  return document.modelContext.registerTool({
+    name: tool.name,
+    ...(title ? { title } : {}),
+    description, inputSchema, outputSchema,
+    ...(annotations ? { annotations: trialAnnotations(annotations) } : {}),
+    execute: tool.execute,
+  }, { signal, exposedTo: exposedToOrigins });
+}
+
+function trialAnnotations(annotations) {
+  return {
+    readOnlyHint: annotations.effectHint === 'none',
+    consequentialHint: annotations.effectHint === 'consequential',
+    untrustedContentHint: annotations.outputTrustHint === 'untrusted',
+    ...(annotations.audienceHint === 'developer' ? { debugging: true } : {}),
+  };
 }
 
 export async function registerFjordTools({ signal }) {

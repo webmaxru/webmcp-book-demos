@@ -1,9 +1,8 @@
 // The specified WebMCP API, spec draft through PR #445 (29 December
-// 2026). One specification, still evolving: this IDL supersedes the
-// earlier pin through PR #429. The outgoing Chrome/Edge origin-trial
-// API (document.modelContext, getTools()/executeTool(), flat tools,
-// boolean annotations, toolchange/toolactivated/toolcancel) is not in
-// this IDL; it is the transition fallback, taught as such.
+// 2026). One specification, still evolving. The outgoing Chrome/Edge
+// origin-trial API (document.modelContext, getTools()/executeTool(),
+// flat tools, boolean annotations, toolchange/toolactivated/
+// toolcancel) is not in this IDL; it is the transition fallback.
 partial interface Window {
   [SecureContext] readonly attribute ToolManager toolManager;
 };
@@ -31,14 +30,14 @@ dictionary NaturalLanguageProperties {
   ToolAnnotations annotations;
 };
 
-enum ToolEffect { "unknown", "none", "modifies", "consequential" };
-enum ToolOutputTrust { "unknown", "trusted", "untrusted" };
-enum ToolAudience { "unknown", "user", "developer" };
+enum ToolEffectHint { "unknown", "none", "modifies", "consequential" };
+enum ToolOutputTrustHint { "unknown", "trusted", "untrusted" };
+enum ToolAudienceHint { "unknown", "user", "developer" };
 
 dictionary ToolAnnotations {
-  ToolEffect effectHint = "unknown";
-  ToolOutputTrust outputTrustHint = "unknown";
-  ToolAudience audienceHint = "unknown";
+  ToolEffectHint effectHint = "unknown";
+  ToolOutputTrustHint outputTrustHint = "unknown";
+  ToolAudienceHint audienceHint = "unknown";
 };
 
 dictionary ToolExecuteCallbackOptions {
@@ -48,17 +47,16 @@ dictionary ToolExecuteCallbackOptions {
 callback ToolExecuteCallback = Promise<any> (object inputObject,
                                              ToolExecuteCallbackOptions options);
 
+[Exposed=Window, SecureContext]
+interface ToolSource : EventTarget {
+  constructor(WindowProxy window, optional ToolSourceOptions options = {});
+  readonly attribute FrozenArray<Tool> tools;
+  attribute EventHandler onchange;
+};
+
 dictionary ToolSourceOptions {
   sequence<USVString> fromOrigins = [];
   AbortSignal signal;
-};
-
-[Exposed=Window, SecureContext]
-interface ToolSource : EventTarget {
-  constructor(WindowProxy source, optional ToolSourceOptions options = {});
-  readonly attribute WindowProxy source;
-  readonly attribute FrozenArray<Tool> tools;
-  attribute EventHandler onchange;
 };
 
 dictionary ToolExecuteOptions {
@@ -75,12 +73,6 @@ interface Tool {
   readonly attribute WindowProxy? source;
   readonly attribute USVString origin;
   readonly attribute object? annotations;
-  // Resolves to the tool's value: the parsed JSON value for a
-  // natural-language tool (undefined becomes null), a structured clone
-  // for a generic tool. Not a JSON string.
   Promise<any> execute(optional object inputObject,
                        optional ToolExecuteOptions options = {});
 };
-
-// Permissions policy: "tool-composition" (allow="tool-composition"),
-// default allowlist 'self'. The trial API called this "tools".

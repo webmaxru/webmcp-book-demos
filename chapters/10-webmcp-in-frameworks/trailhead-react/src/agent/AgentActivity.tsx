@@ -1,33 +1,36 @@
 import { useEffect, useState } from 'react';
 
-// Shows the person what the agent just did, using the toolactivated and toolcancel events.
+// Shows the person what the agent just did. The specified API has no
+// lifecycle events, so tools report through this tiny bus from inside
+// their execute wrappers (Chapter 6). The trial API's toolactivated
+// and toolcancel events can feed the same bus during the transition.
+const listeners = new Set<(message: string) => void>();
+export function reportAgentActivity(message: string) {
+  for (const listener of listeners) listener(message);
+}
+
 export function AgentActivity() {
   const [message, setMessage] = useState<string | null>(null);
 
   useEffect(() => {
-    // toolactivated/toolcancel: document.modelContext in Chrome's trial,
-    // window.toolManager in the December draft. Listen on both homes.
-    const targets = [(window as { toolManager?: EventTarget }).toolManager, document.modelContext]
-      .filter((t): t is EventTarget => !!t);
-    if (targets.length === 0) return;
     let timer: ReturnType<typeof setTimeout> | undefined;
     const show = (text: string) => {
       setMessage(text);
       clearTimeout(timer);
       timer = setTimeout(() => setMessage(null), 4000);
     };
-    const onActivated = (e: WebMCP.ToolActivatedEvent) => show(`Agent is using ${e.toolName}`);
-    const onCancel = (e: WebMCP.ToolCancelEvent) => show(`Agent cancelled ${e.toolName}`);
-    for (const target of targets) {
-      target.addEventListener('toolactivated', onActivated as EventListener);
-      target.addEventListener('toolcancel', onCancel as EventListener);
-    }
+    listeners.add(show);
+    // During the transition the trial API's events feed the same bus.
+    const mc = (document as any).modelContext;
+    const onActivated = (e: any) => show(`Agent is using ${e.toolName}`);
+    const onCancel = (e: any) => show(`Agent cancelled ${e.toolName}`);
+    mc?.addEventListener?.('toolactivated', onActivated);
+    mc?.addEventListener?.('toolcancel', onCancel);
     return () => {
       clearTimeout(timer);
-      for (const target of targets) {
-        target.removeEventListener('toolactivated', onActivated as EventListener);
-        target.removeEventListener('toolcancel', onCancel as EventListener);
-      }
+      listeners.delete(show);
+      mc?.removeEventListener?.('toolactivated', onActivated);
+      mc?.removeEventListener?.('toolcancel', onCancel);
     };
   }, []);
 

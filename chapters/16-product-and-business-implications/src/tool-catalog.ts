@@ -8,7 +8,8 @@ export interface CatalogEntry {
   journey: Journey;              // which user journey this tool serves
   owner: string;                 // the team that answers for its behaviour
   evalSuite: string;             // the task suite that must pass before it ships
-  annotations: WebMCP.ToolAnnotations;
+  annotations: { effectHint?: 'none' | 'modifies' | 'consequential';
+    outputTrustHint?: 'trusted' | 'untrusted'; audienceHint?: 'user' | 'developer' };
 }
 
 export const toolCatalog = [
@@ -20,7 +21,7 @@ export const toolCatalog = [
       'maximum price in NOK and an in-stock filter. Shows the results on ' +
       'the page and returns up to 10 products with SKU, name, price and rating.',
     journey: 'discover', owner: 'search', evalSuite: 'evals/search.jsonl',
-    annotations: { readOnlyHint: true },
+    annotations: { effectHint: 'none' },
   },
   {
     name: 'compare_products',
@@ -29,7 +30,7 @@ export const toolCatalog = [
       'Compare 2 to 4 products side by side by SKU. Opens the comparison ' +
       'table on the page and returns the same rows: price, weight, rating, stock.',
     journey: 'decide', owner: 'search', evalSuite: 'evals/compare.jsonl',
-    annotations: { readOnlyHint: true },
+    annotations: { effectHint: 'none' },
   },
   {
     name: 'add_to_cart',
@@ -45,7 +46,7 @@ export const toolCatalog = [
     title: 'Show cart',
     description: 'Return the items in the cart with quantities and the total in NOK.',
     journey: 'buy', owner: 'checkout', evalSuite: 'evals/cart.jsonl',
-    annotations: { readOnlyHint: true },
+    annotations: { effectHint: 'none' },
   },
   {
     name: 'checkout',
@@ -54,7 +55,7 @@ export const toolCatalog = [
       'Open the checkout summary for the current cart. The customer reviews ' +
       'the order and places it with their own click; this tool never pays.',
     journey: 'buy', owner: 'checkout', evalSuite: 'evals/checkout.jsonl',
-    annotations: { consequentialHint: true },
+    annotations: { effectHint: 'consequential' },
   },
 ] as const satisfies readonly CatalogEntry[];
 
