@@ -1,30 +1,26 @@
+// The specified WebMCP API, spec draft through PR #445 (29 December
+// 2026). One specification, still evolving: this IDL supersedes the
+// earlier pin through PR #429. The outgoing Chrome/Edge origin-trial
+// API (document.modelContext, getTools()/executeTool(), flat tools,
+// boolean annotations, toolchange/toolactivated/toolcancel) is not in
+// this IDL; it is the transition fallback, taught as such.
 partial interface Window {
   [SecureContext] readonly attribute ToolManager toolManager;
 };
 
-partial interface Document {
-  [SecureContext, SameObject] readonly attribute ModelContext modelContext;
-};
-
 [Exposed=Window, SecureContext]
-interface ToolManager : EventTarget {
-  Promise<undefined> registerTool(ToolManagerTool tool,
-      optional ToolManagerRegisterToolOptions options = {});
+interface ToolManager {
+  Promise<undefined> registerTool(ToolManagerTool tool);
   undefined waitForToolsUntil(Promise<any> promise);
-  attribute EventHandler ontoolactivated;
-  attribute EventHandler ontoolcancel;
-};
-
-[Exposed=Window, SecureContext]
-interface ModelContext : EventTarget {
-  Promise<sequence<Tool>> getTools(optional ModelContextGetToolOptions options = {});
-  attribute EventHandler ontoolchange;
 };
 
 dictionary ToolManagerTool {
   required DOMString name;
   NaturalLanguageProperties naturalLanguageProperties;
   required ToolExecuteCallback execute;
+  sequence<USVString> exposedToOrigins = [];
+  sequence<USVString> composedUnderAncestorOrigins = [];
+  AbortSignal signal;
 };
 
 dictionary NaturalLanguageProperties {
@@ -35,11 +31,14 @@ dictionary NaturalLanguageProperties {
   ToolAnnotations annotations;
 };
 
+enum ToolEffect { "unknown", "none", "modifies", "consequential" };
+enum ToolOutputTrust { "unknown", "trusted", "untrusted" };
+enum ToolAudience { "unknown", "user", "developer" };
+
 dictionary ToolAnnotations {
-  boolean readOnlyHint = false;
-  boolean untrustedContentHint = false;
-  boolean consequentialHint = false;
-  boolean debugging = false;
+  ToolEffect effectHint = "unknown";
+  ToolOutputTrust outputTrustHint = "unknown";
+  ToolAudience audienceHint = "unknown";
 };
 
 dictionary ToolExecuteCallbackOptions {
@@ -49,13 +48,17 @@ dictionary ToolExecuteCallbackOptions {
 callback ToolExecuteCallback = Promise<any> (object inputObject,
                                              ToolExecuteCallbackOptions options);
 
-dictionary ToolManagerRegisterToolOptions {
-  sequence<USVString> exposedTo = [];
+dictionary ToolSourceOptions {
+  sequence<USVString> fromOrigins = [];
   AbortSignal signal;
 };
 
-dictionary ModelContextGetToolOptions {
-  sequence<USVString> fromOrigins;
+[Exposed=Window, SecureContext]
+interface ToolSource : EventTarget {
+  constructor(WindowProxy source, optional ToolSourceOptions options = {});
+  readonly attribute WindowProxy source;
+  readonly attribute FrozenArray<Tool> tools;
+  attribute EventHandler onchange;
 };
 
 dictionary ToolExecuteOptions {
@@ -72,26 +75,12 @@ interface Tool {
   readonly attribute WindowProxy? source;
   readonly attribute USVString origin;
   readonly attribute object? annotations;
-  Promise<DOMString> execute(optional object inputObject,
-                             optional ToolExecuteOptions options = {});
+  // Resolves to the tool's value: the parsed JSON value for a
+  // natural-language tool (undefined becomes null), a structured clone
+  // for a generic tool. Not a JSON string.
+  Promise<any> execute(optional object inputObject,
+                       optional ToolExecuteOptions options = {});
 };
 
-[Exposed=Window, SecureContext]
-interface ToolActivatedEvent : Event {
-  constructor(DOMString type, optional ToolActivatedEventInit eventInitDict = {});
-  readonly attribute DOMString toolName;
-};
-
-dictionary ToolActivatedEventInit : EventInit {
-  DOMString toolName = "";
-};
-
-[Exposed=Window, SecureContext]
-interface ToolCancelEvent : Event {
-  constructor(DOMString type, optional ToolCancelEventInit eventInitDict = {});
-  readonly attribute DOMString toolName;
-};
-
-dictionary ToolCancelEventInit : EventInit {
-  DOMString toolName = "";
-};
+// Permissions policy: "tool-composition" (allow="tool-composition"),
+// default allowlist 'self'. The trial API called this "tools".

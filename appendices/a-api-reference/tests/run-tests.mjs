@@ -30,15 +30,20 @@ async function test(name, fn) {
 await test('node --check classify-tool-error.js', () => {
   execFileSync(process.execPath, ['--check', path.join(here, '..', 'classify-tool-error.js')]);
 });
-await test('Listing A.1 is the spec shape: ToolManager registers, ModelContext discovers', () => {
+await test('Listing A.1 is the specified API: ToolManager registers, ToolSource discovers', () => {
   const idl = readFileSync(path.join(here, '..', 'webmcp.idl'), 'utf8').replace(/\n$/, '');
-  const registerAt = idl.indexOf('Promise<undefined> registerTool(ToolManagerTool tool,');
+  const registerAt = idl.indexOf('Promise<undefined> registerTool(ToolManagerTool tool);');
   const waitAt = idl.indexOf('undefined waitForToolsUntil(Promise<any> promise);');
-  const getAt = idl.indexOf('Promise<sequence<Tool>> getTools(optional ModelContextGetToolOptions options = {});');
-  assert.ok(registerAt >= 0 && waitAt > registerAt && getAt > waitAt);
+  const sourceAt = idl.indexOf('interface ToolSource : EventTarget {');
+  assert.ok(registerAt >= 0 && waitAt > registerAt && sourceAt > waitAt);
   assert.ok(idl.includes('readonly attribute ToolManager toolManager;'));
   assert.ok(idl.includes('dictionary NaturalLanguageProperties {'));
-  assert.ok(!idl.includes('ModelContextTool'), 'flat dictionary is not in the spec IDL');
+  assert.ok(idl.includes('sequence<USVString> exposedToOrigins = [];'));
+  assert.ok(idl.includes('enum ToolEffect { "unknown", "none", "modifies", "consequential" };'));
+  assert.ok(idl.includes('Promise<any> execute(optional object inputObject,'));
+  assert.ok(!idl.includes('interface ModelContext'), 'trial ModelContext is not in the specified IDL');
+  assert.ok(!idl.includes('getTools(optional'), 'getTools is not in the specified IDL');
+  assert.ok(!idl.includes('readOnlyHint'), 'boolean annotations are not in the specified IDL');
   if (process.env.APPENDIX_MD) {
     const md = readFileSync(process.env.APPENDIX_MD, 'utf8');
     const block = md.match(/\*\*Listing A\.1\*\*[\s\S]*?\n```webidl\n([\s\S]*?)\n```/);

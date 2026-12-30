@@ -1,10 +1,11 @@
 // Listing 5.3 (Chapter 5): a defensive registration helper.
-// December 2026 dual-shape text; not run or tested in that pass. The book
-// listing must sync byte-identically with this file and dual-shape.js.
+// Specified-first transition helper (see dual-shape.js for the spec pin
+// through PR #445); the book listing must sync byte-identically with
+// this file and dual-shape.js.
 // agent-tools.js, loaded with <script type="module">
-import { registerAgentTool as registerAgentToolRaw, webmcpShape } from './dual-shape.js';
+import { registerAgentTool as registerAgentToolRaw, webmcpSurface } from './dual-shape.js';
 
-export const webmcpAvailable = webmcpShape() !== null;
+export const webmcpAvailable = webmcpSurface() !== null;
 
 if (!webmcpAvailable && !window.isSecureContext) {
   console.info('WebMCP needs a secure context (HTTPS or localhost).');
@@ -22,13 +23,14 @@ export async function registerAgentTool(tool, options = {}) {
     if (err instanceof TypeError && /needs description/.test(err.message)) throw err;
     // The view closed (signal aborted) before registration finished: not an error.
     if (options.signal?.aborted) return false;
-    // NotAllowedError   – the "tools" permissions policy blocks this frame
+    // NotAllowedError   – the permissions policy blocks this frame
+    //                     ("tool-composition" specified; "tools" trial)
     // InvalidStateError – duplicate or malformed name, empty description,
     //                     or a document that is no longer fully active
     // TypeError         – a required member is missing, the schema can't
     //                     be serialized to JSON, or it serializes to a
-    //                     non-object (arrays excepted; spec text, Dec 2026)
-    // SecurityError     – an exposedTo entry isn't a secure origin (Chapter 7)
+    //                     non-object (arrays excepted; specified API)
+    // SecurityError     – an exposedToOrigins entry isn't a secure origin (Chapter 7)
     console.warn(`WebMCP: "${tool.name}" was not registered`, err.name, err.message);
     return false;
   }

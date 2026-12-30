@@ -1,4 +1,7 @@
 // Tell everyone, including screen-reader users, when an agent is acting on this page.
+// Trial-API listing: toolactivated/toolcancel/toolchange were removed
+// from the specified API, so on that surface this attaches nothing —
+// wrap execute() for presence that survives the transition.
 export function showAgentPresence() {
   if (!('modelContext' in document)) return;
   const banner = document.querySelector('#agent-presence');   // role="status" in the HTML

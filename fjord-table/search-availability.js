@@ -3,13 +3,13 @@
 // Listing 4.1 prints the same registration without outputSchema.
 import { availability } from './availability.js';
 import { bookingPanel } from './booking-panel.js';
-import { registerAgentTool, webmcpShape } from './dual-shape.js';
+import { registerAgentTool, webmcpSurface } from './dual-shape.js';
 
 // Progressive enhancement: do nothing where WebMCP isn't available.
-// December 2026: the flat definition below registers as-is on the Chrome
-// shape and converts to naturalLanguageProperties on the spec shape.
-// Not run or tested in the December 2026 text pass.
-if (webmcpShape() !== null) {
+// The flat definition below is converted by the transition helper:
+// specified API first (naturalLanguageProperties, enum annotations),
+// outgoing trial API as fallback.
+if (webmcpSurface() !== null) {
   const agentTools = new AbortController();
 
   await registerAgentTool({

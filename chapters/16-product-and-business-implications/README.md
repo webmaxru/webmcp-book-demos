@@ -1,22 +1,31 @@
 # Chapter 16: Product and Business Implications
 
-> **December 2026 dual-shape status.**
-> Chrome 159 stable / 160 early stable expose the flat `document.modelContext`
-> shape; spec text through PR #429 (22 December 2026) moves registration and
-> `waitForToolsUntil()` to `window.toolManager`, nests agent-visible fields
-> under `naturalLanguageProperties` (optional as a whole; `description`,
-> `inputSchema` and `outputSchema` required inside it), runs discovered tools
-> as `tool.execute()` (`Promise<DOMString>`), and leaves `document.modelContext`
-> with `getTools()` + `ontoolchange` only. No Chrome build shipping
-> `toolManager` was verified here. Code in this folder was run on
-> 23 December 2026 on Chromium 156 (flat shape and mocks; the spec shape
-> only where a `toolManager` mock exists); dated results below are
-> historical unless they say December 2026.
+> **WebMCP status: one specification, still evolving — specified API
+> first, outgoing trial API as fallback.** The specified API (spec draft
+> through PR #445, 29 December 2026, superseding the earlier pin through
+> PR #429) is `window.toolManager.registerTool(tool)` (one argument;
+> `signal`/`exposedToOrigins` inside the tool), discovery with
+> `new ToolSource(windowProxy, { fromOrigins, signal })` (`.tools`,
+> `'change'` event), and `tool.execute()` resolving to the JSON *value*.
+> Agent fields nest under `naturalLanguageProperties` (optional as a
+> whole; `description`/`inputSchema`/`outputSchema` required inside it)
+> and annotations are enums (`effectHint`/`outputTrustHint`/
+> `audienceHint`). There is no `document.modelContext`, `getTools()`,
+> or `toolchange`/`toolactivated`/`toolcancel` in the specified API;
+> the permissions policy is `tool-composition`. Chrome has filed an
+> Intent to Ship this API in Chrome 162 (approval pending at the pin
+> date — a plan, not a promise). Today's Chrome/Edge origin trials
+> expose the outgoing API (`document.modelContext`, flat tools, boolean
+> annotations, `executeTool()` resolving to a JSON string; old-API
+> trial extended, removal planned in Chrome 166). The
+> `registerAgentTool()` transition helper prefers the specified API
+> and converts for the trial fallback. Dated results below are
+> historical unless they say otherwise.
 > In this folder: catalog fields (`title`, `description`, schemas,
-> `annotations`) are flat-shape fields; on the spec shape they nest under
+> `annotations`) are trial-API fields; on the specified API they nest under
 > `naturalLanguageProperties` with `outputSchema` required. Listing 16.4
-> still registers on the flat host, byte-identical to the book; routing
-> it through the dual-shape helper is future work, not a sync gap.
+> still registers on the trial host, byte-identical to the book; routing
+> it through the transition helper is future work, not a sync gap.
 
 
 Runnable examples for chapter 16 of *Tools, Not Clicks: Building Agent-Ready Websites with WebMCP*. They belong to **Trailhead**, the book's fictional Norwegian outdoor-gear store, and show the non-UI side of shipping WebMCP: a tool catalog owned like product copy, a CI check for Chrome's character budgets, a measurement wrapper and order attribution.

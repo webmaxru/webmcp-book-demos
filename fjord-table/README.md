@@ -1,26 +1,35 @@
 # Fjord Table: a WebMCP demo
 
-> **December 2026 dual-shape status.**
-> Chrome 159 stable / 160 early stable expose the flat `document.modelContext`
-> shape; spec text through PR #429 (22 December 2026) moves registration and
-> `waitForToolsUntil()` to `window.toolManager`, nests agent-visible fields
-> under `naturalLanguageProperties` (optional as a whole; `description`,
-> `inputSchema` and `outputSchema` required inside it), runs discovered tools
-> as `tool.execute()` (`Promise<DOMString>`), and leaves `document.modelContext`
-> with `getTools()` + `ontoolchange` only. No Chrome build shipping
-> `toolManager` was verified here. Code in this folder was run on
-> 23 December 2026 on Chromium 156 (flat shape and mocks; the spec shape
-> only where a `toolManager` mock exists); dated results below are
-> historical unless they say December 2026.
+> **WebMCP status: one specification, still evolving — specified API
+> first, outgoing trial API as fallback.** The specified API (spec draft
+> through PR #445, 29 December 2026, superseding the earlier pin through
+> PR #429) is `window.toolManager.registerTool(tool)` (one argument;
+> `signal`/`exposedToOrigins` inside the tool), discovery with
+> `new ToolSource(windowProxy, { fromOrigins, signal })` (`.tools`,
+> `'change'` event), and `tool.execute()` resolving to the JSON *value*.
+> Agent fields nest under `naturalLanguageProperties` (optional as a
+> whole; `description`/`inputSchema`/`outputSchema` required inside it)
+> and annotations are enums (`effectHint`/`outputTrustHint`/
+> `audienceHint`). There is no `document.modelContext`, `getTools()`,
+> or `toolchange`/`toolactivated`/`toolcancel` in the specified API;
+> the permissions policy is `tool-composition`. Chrome has filed an
+> Intent to Ship this API in Chrome 162 (approval pending at the pin
+> date — a plan, not a promise). Today's Chrome/Edge origin trials
+> expose the outgoing API (`document.modelContext`, flat tools, boolean
+> annotations, `executeTool()` resolving to a JSON string; old-API
+> trial extended, removal planned in Chrome 166). The
+> `registerAgentTool()` transition helper prefers the specified API
+> and converts for the trial fallback. Dated results below are
+> historical unless they say otherwise.
 > `dual-shape.js` is the helper file behind Listing 5.3. `dev/` holds
-> both mocks: `model-context-mock.js` (Chrome flat shape) and
-> `tool-manager-mock.js` (spec shape), injected one at a time by tests.
+> both mocks: `model-context-mock.js` (Chrome outgoing trial API) and
+> `tool-manager-mock.js` (specified API), injected one at a time by tests.
 
 
 Fjord Table is a fictional restaurant on the Oslo waterfront and the running example in *Tools, Not Clicks*, chapters 4 and 5. This folder is a small booking site in plain HTML, CSS and JavaScript modules. It has no build step and no dependencies at run time.
 
 - **In any browser** it works as an ordinary booking page: pick a date, time and party size, choose a time, confirm.
-- **Where WebMCP exists** — Chrome flat `document.modelContext` (flag or origin trial, Chrome 159 stable / 160 early stable in December 2026) or, by feature detection, spec-text `window.toolManager` — it also registers two WebMCP tools: `search_availability` and `book_table`.
+- **Where WebMCP exists** — Chrome trial `document.modelContext` (flag or origin trial, Chrome 159 stable / 160 early stable in December 2026) or, by feature detection, the specified `window.toolManager` — it also registers two WebMCP tools: `search_availability` and `book_table`.
 
 The tool code is copied from the chapter listings, so the repo and the book match. Where a listing calls something the book never shows (the booking backend, the booking panel, `localizeTool()`), the demo adds the minimum needed to make it run. Each addition is listed below.
 
@@ -78,7 +87,7 @@ For scripted tests, the same switch is `--enable-features=WebMCPTesting` on the 
 | `app.js`, `index.html`, `styles.css` | none | Page wiring: three views (Home, Menu, Book a table), the human search form, the WebMCP status bar, and the tool-language switch. |
 | `dev/in-page-agent.js` | Listing 4.2 (ch. 4) | Verbatim. Paste it into the console, or import it from a module, to act as an in-page agent. |
 | `dev/model-context-mock.js` | none | **Test-only.** A small stand-in for `document.modelContext`, following the 13 Oct 2026 draft. The app never loads it. |
-| `dev/tool-manager-mock.js` | none | **Test-only.** A small stand-in for the spec shape (`window.toolManager` + discovery-only `document.modelContext`, spec text through PR #429). The app never loads it; `npm test` uses it to exercise the helper's regroup-and-throw path. |
+| `dev/tool-manager-mock.js` | none | **Test-only.** A small stand-in for the specified API (`window.toolManager` + `ToolSource`, no `document.modelContext`, spec draft through PR #445). The app never loads it; `npm test` uses it to exercise the helper's specified path. |
 | `tests/run-tests.mjs` | none | End-to-end tests (Playwright). |
 
 Patterns from chapter 5 you can watch in action:
