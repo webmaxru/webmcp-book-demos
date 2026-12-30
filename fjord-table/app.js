@@ -5,7 +5,7 @@
 import { availability } from './availability.js';
 import { bookingPanel } from './booking-panel.js';
 import { webmcpAvailable } from './agent-tools.js';
-import { onToolEvent } from './dual-shape.js';
+import { createToolSource } from './dual-shape.js';
 import { onBookingViewOpened, onBookingViewClosed, relabelBookingTools } from './booking-view.js';
 
 const $ = (sel) => document.querySelector(sel);
@@ -59,7 +59,7 @@ $('#tool-locale').addEventListener('change', async (e) => {
 });
 
 // ---- WebMCP status chip -------------------------------------------------------
-async function updateStatus() {
+function updateStatus(tools) {
   const chip = $('#webmcp-status');
   if (!webmcpAvailable) {
     chip.textContent = 'WebMCP not available in this browser: works as a normal booking page';
@@ -67,17 +67,14 @@ async function updateStatus() {
     return;
   }
   chip.dataset.state = 'on';
-  try {
-    if (typeof document.modelContext.getTools !== 'function') throw new Error('no getTools');
-    const tools = await document.modelContext.getTools();
-    chip.textContent = `WebMCP on · tools: ${tools.map((t) => t.name).join(', ') || 'none'}`;
-  } catch {
-    chip.textContent = 'WebMCP on';
-  }
+  chip.textContent = `WebMCP on · tools: ${tools.map((t) => t.name).join(', ') || 'none'}`;
 }
-// toolchange stays on document.modelContext in both December 2026 shapes;
-// onToolEvent() routes toolactivated/toolcancel by registration shape.
-if (webmcpAvailable) onToolEvent('toolchange', updateStatus);
+// Discovery, specified first: ToolSource 'change' on the specified API,
+// getTools() + toolchange shim on the outgoing trial API. One code path.
+if (webmcpAvailable) {
+  const toolSource = createToolSource(window);
+  toolSource.addEventListener('change', () => updateStatus(toolSource.tools));
+}
 
 // ---- start ----------------------------------------------------------------------
 const isoLocal = (d) =>
@@ -88,4 +85,4 @@ dateInput.value = isoLocal(new Date(Date.now() + 86400000));   // tomorrow
 
 window.addEventListener('hashchange', showView);
 await showView();
-await updateStatus();
+if (!webmcpAvailable) updateStatus([]);

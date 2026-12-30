@@ -90,26 +90,61 @@ export const bookTable = {
   }
 };
 
-// Dual-shape registration (December 2026). Chrome's trial registers the flat
-// tool on document.modelContext. The current spec text registers on
-// window.toolManager, with the agent-facing fields grouped under
-// naturalLanguageProperties, where description, inputSchema and outputSchema
-// are all required. Feature-detect the home, never the browser version.
+// Transition registration: specified API first
+// (window.toolManager.registerTool(tool), one argument, agent fields
+// under naturalLanguageProperties), outgoing trial API
+// (document.modelContext, flat) as fallback. Feature-detect the
+// surface, never the browser version.
+function specifiedAnnotations(annotations) {
+  if (!annotations) return undefined;
+  const out = {};
+  if (annotations.effectHint !== undefined) out.effectHint = annotations.effectHint;
+  else if (annotations.consequentialHint) out.effectHint = 'consequential';
+  else if (annotations.readOnlyHint) out.effectHint = 'none';
+  if (annotations.outputTrustHint !== undefined) out.outputTrustHint = annotations.outputTrustHint;
+  else if (annotations.untrustedContentHint) out.outputTrustHint = 'untrusted';
+  if (annotations.audienceHint !== undefined) out.audienceHint = annotations.audienceHint;
+  else if (annotations.debugging) out.audienceHint = 'developer';
+  return Object.keys(out).length ? out : undefined;
+}
+
 export async function registerAgentTool(tool, options = {}) {
+  const nlp = tool.naturalLanguageProperties ?? {};
+  const title = tool.title ?? nlp.title;
+  const description = tool.description ?? nlp.description;
+  const inputSchema = tool.inputSchema ?? nlp.inputSchema;
+  const outputSchema = tool.outputSchema ?? nlp.outputSchema;
+  const annotations = tool.annotations ?? nlp.annotations;
+  // Specified API first: one argument, signal/exposedToOrigins inside
+  // the tool, enum annotations. Trial fallback: flat tool + options.
   if (typeof window.toolManager?.registerTool === 'function') {
-    const { name, title, description, inputSchema, outputSchema, annotations, execute } = tool;
     if (!description || !inputSchema || !outputSchema) {
       throw new TypeError(
-        `Tool "${name}" needs description, inputSchema and outputSchema ` +
-        'to be exposed to an agent in the toolManager shape');
+        `Tool "${tool.name}" needs description, inputSchema and outputSchema ` +
+        'to be exposed to the browser agent');
     }
+    const signal = options.signal ?? tool.signal;
+    const exposedToOrigins = options.exposedToOrigins ?? options.exposedTo
+      ?? tool.exposedToOrigins;
+    const specified = specifiedAnnotations(annotations);
     return window.toolManager.registerTool({
-      name,
-      naturalLanguageProperties: { title, description, inputSchema, outputSchema, annotations },
-      execute
-    }, options);
+      name: tool.name,
+      naturalLanguageProperties: {
+        ...(title === undefined ? {} : { title }),
+        description, inputSchema, outputSchema,
+        ...(specified === undefined ? {} : { annotations: specified }),
+      },
+      execute: tool.execute,
+      ...(exposedToOrigins === undefined ? {} : { exposedToOrigins }),
+      ...(signal === undefined ? {} : { signal }),
+    });
   }
-  return document.modelContext.registerTool(tool, options);
+  return document.modelContext.registerTool(
+    { name: tool.name, title, description, inputSchema, outputSchema,
+      annotations, execute: tool.execute },
+    { signal: options.signal ?? tool.signal,
+      exposedTo: options.exposedTo ?? options.exposedToOrigins
+        ?? tool.exposedToOrigins });
 }
 
 export async function registerFjordTools({ signal }) {

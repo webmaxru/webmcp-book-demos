@@ -142,16 +142,29 @@ await test(`${LABEL}: Listing 4.2 verbatim, an in-page agent calling search_avai
   const logged = [];
   page.on('console', (m) => { if (m.type() === 'log') logged.push(m.text()); });
   const slots = await page.evaluate(async () => {
-    // ---- Listing 4.2, unchanged ----
-    const tools  = await document.modelContext.getTools();
+    // ---- Listing 4.2, unchanged (dev/in-page-agent.js) ----
+    async function discoverOwnTools() {
+      if (typeof ToolSource === 'function') {
+        const source = new ToolSource(window);
+        if (!source.tools.length) {
+          await new Promise((resolve) => source.addEventListener('change', resolve, { once: true }));
+        }
+        return source.tools;
+      }
+      return document.modelContext.getTools();
+    }
+
+    const tools  = await discoverOwnTools();
     const search = tools.find((t) => t.name === 'search_availability');
 
-    const json = await document.modelContext.executeTool(search, {
-      date: '2026-11-20', time: '19:00', partySize: 4
-    });
-    console.log(JSON.parse(json).slots);   // e.g. ["18:30", "19:00", "20:15"]
+    const input = { date: '2026-11-20', time: '19:00', partySize: 4 };
+    const raw = typeof ToolSource === 'function' || typeof document.modelContext?.executeTool !== 'function'
+      ? await search.execute(input)
+      : await document.modelContext.executeTool(search, input);
+    const result = typeof raw === 'string' ? JSON.parse(raw) : raw;
+    console.log(result.slots);   // e.g. ["18:30", "19:00", "20:15"]
     // ---------------------------------
-    return JSON.parse(json);
+    return result;
   });
   assert.equal(slots.date, '2026-11-20');
   assert.equal(slots.partySize, 4);
@@ -303,35 +316,44 @@ await test(`${LABEL}: relabelling re-registers book_table with Norwegian text (L
   await context.close();
 });
 
-await test('spec shape (toolManager mock): registerAgentTool regroups, throws on missing fields, tool.execute runs', async () => {
-  // The only executed coverage of the spec-text shape: dev/tool-manager-mock.js
-  // installs window.toolManager + discovery-only document.modelContext, and
-  // the dual-shape helper must regroup the flat tool under
-  // naturalLanguageProperties there. Runs in both mock and chrome modes:
-  // plainBrowser never has a real toolManager.
+await test('specified API (toolManager mock): single-arg registerTool, ToolSource, enum annotations, execute value', async () => {
+  // The only executed coverage of the specified API: dev/tool-manager-mock.js
+  // installs window.toolManager + ToolSource (and deliberately NO
+  // document.modelContext), and the transition helper must convert the
+  // flat tool to the single ToolManagerTool argument there. Runs in both
+  // mock and chrome modes: plainBrowser never has a real toolManager.
   const context = await plainBrowser.newContext();
   const page = await context.newPage();
   const errors = [];
   page.on('pageerror', (e) => errors.push(String(e)));
   await page.addInitScript({ path: join(ROOT, 'dev/tool-manager-mock.js') });
   // A bare same-origin page, not the app: this test exercises the helper and
-  // the mock, not Fjord Table's own registration under the spec shape.
+  // the mock, not Fjord Table's own registration on the specified API.
   await page.goto(URL_ + 'robots.txt');
   const r = await page.evaluate(async () => {
-    const { registerAgentTool, executeDiscoveredTool, webmcpShape } =
+    const { registerAgentTool, executeDiscoveredTool, createToolSource, webmcpSurface } =
       await import('/dual-shape.js');
-    const shape = webmcpShape();
+    const surface = webmcpSurface();
+    const controller = new AbortController();
     const flat = {
       name: 'spec_probe',
       title: 'Spec probe',
       description: 'Echo the input back.',
       inputSchema: { type: 'object', properties: { q: { type: 'string' } }, required: ['q'] },
       outputSchema: { type: 'object', properties: { echo: { type: 'string' } }, required: ['echo'] },
-      annotations: { readOnlyHint: true },
+      annotations: { readOnlyHint: true, untrustedContentHint: true },
       execute: async ({ q }) => ({ echo: q }),
     };
-    await registerAgentTool(flat);
-    const stored = window.__toolManagerMock.tools.get('spec_probe')?.tool;
+    // Observe before registering: tools starts empty, change fires.
+    const source = createToolSource(window);
+    const toolsAtConstruction = source.tools.length;
+    const firstChange = new Promise((resolve) =>
+      source.addEventListener('change', resolve, { once: true }));
+    await registerAgentTool(flat, {
+      signal: controller.signal, exposedToOrigins: ['https://app.example'],
+    });
+    await firstChange;
+    const stored = window.__toolManagerMock.tools.get('spec_probe');
     const regrouped = {
       hasFlatDescription: 'description' in stored,
       nlp: stored.naturalLanguageProperties && {
@@ -339,12 +361,14 @@ await test('spec shape (toolManager mock): registerAgentTool regroups, throws on
         description: stored.naturalLanguageProperties.description,
         inputRequired: stored.naturalLanguageProperties.inputSchema.required,
         outputRequired: stored.naturalLanguageProperties.outputSchema.required,
-        readOnlyHint: stored.naturalLanguageProperties.annotations.readOnlyHint,
+        annotations: stored.naturalLanguageProperties.annotations,
       },
-      exposedTo: window.__toolManagerMock.tools.get('spec_probe')?.options.exposedTo,
+      exposedToOrigins: stored.exposedToOrigins,
+      hasSignalInsideTool: stored.signal === controller.signal,
+      registerArgc: window.__toolManagerMock.registrations
+        .find((x) => x.name === 'spec_probe')?.argc,
     };
-    const discovered = (await document.modelContext.getTools())
-      .find((t) => t.name === 'spec_probe');
+    const discovered = source.tools.find((t) => t.name === 'spec_probe');
     const viaExecute = await discovered.execute({ q: 'hei' });
     const viaHelper = await executeDiscoveredTool(discovered, { q: 'hallo' });
     // Missing a required agent-visible field throws; no schema is synthesized.
@@ -359,57 +383,97 @@ await test('spec shape (toolManager mock): registerAgentTool regroups, throws on
         throws[field] = `${err.name}: ${err.message}`;
       }
     }
-    // A generic tool (no naturalLanguageProperties) registers directly.
+    // Boolean annotations are rejected by the specified mock.
+    let booleanAnnotations = null;
+    try {
+      await window.toolManager.registerTool({
+        name: 'boolean_probe',
+        naturalLanguageProperties: {
+          description: 'x', inputSchema: { type: 'object' },
+          outputSchema: { type: 'object' },
+          annotations: { readOnlyHint: true },
+        },
+        execute: async () => ({}),
+      });
+    } catch (err) { booleanAnnotations = `${err.name}: ${err.message}`; }
+    // A generic tool (no naturalLanguageProperties) registers directly
+    // and structured-clones in and out.
     await window.toolManager.registerTool({
       name: 'generic_probe',
-      execute: async () => ({ ok: true }),
+      execute: async (input) => ({ ok: true, when: input.when }),
     });
-    const generic = (await document.modelContext.getTools())
-      .find((t) => t.name === 'generic_probe');
+    const genericSource = new ToolSource(window);
+    await new Promise((resolve) =>
+      genericSource.addEventListener('change', resolve, { once: true }));
+    const generic = genericSource.tools.find((t) => t.name === 'generic_probe');
+    const genericResult = await generic.execute({ when: new Date(0) });
+    // Aborting the registration signal unregisters and fires change.
+    const gone = new Promise((resolve) => {
+      const check = () => {
+        if (!source.tools.some((t) => t.name === 'spec_probe')) resolve();
+        else source.addEventListener('change', check, { once: true });
+      };
+      check();
+    });
+    controller.abort();
+    await gone;
     return {
-      shape,
+      surface,
+      toolsAtConstruction,
       regrouped,
       discovered: {
         description: discovered.description,
         outputRequired: discovered.outputSchema?.required,
+        annotations: discovered.annotations,
         executeType: typeof discovered.execute,
       },
       viaExecute,
       viaHelper,
       throws,
+      booleanAnnotations,
       generic: {
         description: generic.description,
         inputSchema: generic.inputSchema,
         outputSchema: generic.outputSchema,
         annotations: generic.annotations,
+        resultOk: genericResult.ok,
+        resultWhenIsDate: genericResult.when instanceof Date,
       },
-      modelContextRegisterTool: typeof document.modelContext.registerTool,
-      modelContextExecuteTool: typeof document.modelContext.executeTool,
+      hasModelContext: 'modelContext' in document,
+      toolManagerIsEventTarget: window.toolManager instanceof EventTarget,
     };
   });
-  assert.equal(r.shape, 'spec-tool-manager');
+  assert.equal(r.surface, 'specified');
+  assert.equal(r.toolsAtConstruction, 0, 'ToolSource.tools starts empty');
   assert.equal(r.regrouped.hasFlatDescription, false, 'flat fields do not leak to toolManager');
   assert.deepEqual(r.regrouped.nlp, {
     title: 'Spec probe',
     description: 'Echo the input back.',
     inputRequired: ['q'],
     outputRequired: ['echo'],
-    readOnlyHint: true,
+    annotations: { effectHint: 'none', outputTrustHint: 'untrusted' },
   });
-  assert.deepEqual(r.regrouped.exposedTo, []);
+  assert.deepEqual(r.regrouped.exposedToOrigins, ['https://app.example']);
+  assert.equal(r.regrouped.hasSignalInsideTool, true);
+  assert.equal(r.regrouped.registerArgc, 1, 'specified registerTool takes one argument');
   assert.equal(r.discovered.description, 'Echo the input back.');
   assert.deepEqual(r.discovered.outputRequired, ['echo']);
+  assert.deepEqual(r.discovered.annotations, {
+    effectHint: 'none', outputTrustHint: 'untrusted', audienceHint: 'unknown',
+  });
   assert.equal(r.discovered.executeType, 'function');
-  assert.equal(r.viaExecute, JSON.stringify({ echo: 'hei' }));
-  assert.equal(r.viaHelper, JSON.stringify({ echo: 'hallo' }));
+  assert.deepEqual(r.viaExecute, { echo: 'hei' }, 'execute resolves to the JSON value, not a string');
+  assert.deepEqual(r.viaHelper, { echo: 'hallo' });
   for (const field of ['description', 'inputSchema', 'outputSchema']) {
     assert.match(r.throws[field], /^TypeError: Tool "missing_.*needs description, inputSchema and outputSchema/);
   }
+  assert.match(r.booleanAnnotations, /annotations are enums/);
   assert.deepEqual(r.generic, {
     description: '', inputSchema: null, outputSchema: null, annotations: null,
+    resultOk: true, resultWhenIsDate: true,
   });
-  assert.equal(r.modelContextRegisterTool, 'undefined');
-  assert.equal(r.modelContextExecuteTool, 'undefined');
+  assert.equal(r.hasModelContext, false, 'specified API has no document.modelContext');
+  assert.equal(r.toolManagerIsEventTarget, false, 'specified ToolManager is not an EventTarget');
   assert.deepEqual(errors, []);
   await context.close();
 });

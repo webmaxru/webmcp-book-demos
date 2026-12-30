@@ -1,19 +1,29 @@
 # Appendix E: from RegisteredTool to Tool
 
-> **December 2026 dual-shape status.**
-> Chrome 159 stable / 160 early stable expose the flat `document.modelContext`
-> shape; spec text through PR #429 (22 December 2026) moves registration and
-> `waitForToolsUntil()` to `window.toolManager`, nests agent-visible fields
-> under `naturalLanguageProperties` (optional as a whole; `description`,
-> `inputSchema` and `outputSchema` required inside it), runs discovered tools
-> as `tool.execute()` (`Promise<DOMString>`), and leaves `document.modelContext`
-> with `getTools()` + `ontoolchange` only. No Chrome build shipping
-> `toolManager` was verified here. Code in this folder was run on
-> 23 December 2026 on Chromium 156 (flat shape and mocks; the spec shape
-> only where a `toolManager` mock exists); dated results below are
-> historical unless they say December 2026.
-> Listing E.1 (`read-tool.js`) reads `Tool` fields and did not change in
-> December; execution afterwards feature-detects `tool.execute()` versus
+> **WebMCP status: one specification, still evolving — specified API
+> first, outgoing trial API as fallback.** The specified API (spec draft
+> through PR #445, 29 December 2026, superseding the earlier pin through
+> PR #429) is `window.toolManager.registerTool(tool)` (one argument;
+> `signal`/`exposedToOrigins` inside the tool), discovery with
+> `new ToolSource(windowProxy, { fromOrigins, signal })` (`.tools`,
+> `'change'` event), and `tool.execute()` resolving to the JSON *value*.
+> Agent fields nest under `naturalLanguageProperties` (optional as a
+> whole; `description`/`inputSchema`/`outputSchema` required inside it)
+> and annotations are enums (`effectHint`/`outputTrustHint`/
+> `audienceHint`). There is no `document.modelContext`, `getTools()`,
+> or `toolchange`/`toolactivated`/`toolcancel` in the specified API;
+> the permissions policy is `tool-composition`. Chrome has filed an
+> Intent to Ship this API in Chrome 162 (approval pending at the pin
+> date — a plan, not a promise). Today's Chrome/Edge origin trials
+> expose the outgoing API (`document.modelContext`, flat tools, boolean
+> annotations, `executeTool()` resolving to a JSON string; old-API
+> trial extended, removal planned in Chrome 166). The
+> `registerAgentTool()` transition helper prefers the specified API
+> and converts for the trial fallback. Dated results below are
+> historical unless they say otherwise.
+> Listing E.1 (`read-tool.js`) reads `Tool` fields, discovering via
+> `ToolSource` on the specified API and `getTools()` on the trial API;
+> execution afterwards feature-detects `tool.execute()` versus
 > `executeTool()`. Results below are historical Chromium 156 / shim results.
 
 

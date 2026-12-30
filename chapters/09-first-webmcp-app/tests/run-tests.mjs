@@ -162,11 +162,12 @@ await test('Listing 9.1 console check in plain Chromium', async () => {
   const r = await page.evaluate(await read('snippets/check-webmcp.js'));
   observed.consolePlain = r;
   assert.equal(r.secureContext, true);
-  // Listing 9.1 as printed: `webmcp` for the flat home, `toolManager`
-  // (typeof its registerTool) for the spec home. Plain Chromium has neither.
-  assert.equal(r.webmcp, false);
-  assert.equal(r.registerTool, 'undefined');
+  // Listing 9.1 as printed: specified surface first, trial second.
+  // Plain Chromium has neither.
+  assert.equal(r.surface, null);
   assert.equal(r.toolManager, 'undefined');
+  assert.equal(r.toolSource, 'undefined');
+  assert.equal(r.modelContext, 'undefined');
   await context.close();
 });
 
@@ -270,10 +271,11 @@ await test('Listing 9.1 console check with WebMCPTesting', async () => {
   const { page, context } = await openPage(webmcp);
   const r = await page.evaluate(await read('snippets/check-webmcp.js'));
   observed.consoleNative = r;
-  // Chromium's WebMCPTesting build is the flat shape; no toolManager home.
-  assert.equal(r.webmcp, true);
-  assert.equal(r.registerTool, 'function');
+  // Chromium's WebMCPTesting build is the trial API; no toolManager home.
+  assert.equal(r.surface, 'trial');
+  assert.equal(r.modelContext, 'function');
   assert.equal(r.toolManager, 'undefined');
+  assert.equal(r.toolSource, 'undefined');
   assert.equal(r.getTools, 'function');
   await context.close();
 });

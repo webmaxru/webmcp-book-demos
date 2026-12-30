@@ -54,6 +54,9 @@ test('Chromium with WebMCPTesting: full surface detected, tool registered', asyn
   console.log(`  Chromium ${r.version}:`, JSON.stringify(r.support));
   assert.equal(r.support.available, true);
   assert.equal(r.support.shape, 'modelContext');
+  assert.equal(r.support.surface, 'trial');
+  assert.equal(r.support.toolSource, false);
+  assert.equal(r.support.policyName, 'tools');
   assert.deepEqual(r.support.modelContextMethods, ['registerTool', 'getTools', 'executeTool']);
   assert.deepEqual(r.support.toolManagerMethods, []);
   assert.deepEqual(r.support.modelContextEvents, ['toolchange', 'toolactivated', 'toolcancel']);

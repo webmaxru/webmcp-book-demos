@@ -1,4 +1,4 @@
-// December 2026 label: Chrome flat-shape mock only — no window.toolManager,
+// Label: Chrome trial-API mock only — no window.toolManager,
 // naturalLanguageProperties registration or tool.execute() on discovered
 // tools. Spec-shape behaviour is untested against this double.
 // DEV-ONLY: a minimal stand-in for document.modelContext, used by tests/run-tests.mjs

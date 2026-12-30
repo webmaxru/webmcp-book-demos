@@ -1,4 +1,9 @@
 // Ledgerly's in-page agent: find the tools it is allowed to use.
+// Trial-API listing: getTools({ fromOrigins }) + toolchange. On the
+// specified API discovery is new ToolSource(iframeWindow,
+// { fromOrigins }) with a 'change' event — see createToolSource() in
+// the transition helper (fjord-table/dual-shape.js), which presents
+// both behind one surface.
 const SUPPORTLY = 'https://widget.supportly.example';
 
 export async function discoverTools() {

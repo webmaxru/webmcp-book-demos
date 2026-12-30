@@ -1,24 +1,33 @@
 # Appendix D: migration notes — examples and tests
 
-> **December 2026 dual-shape status.**
-> Chrome 159 stable / 160 early stable expose the flat `document.modelContext`
-> shape; spec text through PR #429 (22 December 2026) moves registration and
-> `waitForToolsUntil()` to `window.toolManager`, nests agent-visible fields
-> under `naturalLanguageProperties` (optional as a whole; `description`,
-> `inputSchema` and `outputSchema` required inside it), runs discovered tools
-> as `tool.execute()` (`Promise<DOMString>`), and leaves `document.modelContext`
-> with `getTools()` + `ontoolchange` only. No Chrome build shipping
-> `toolManager` was verified here. Code in this folder was run on
-> 23 December 2026 on Chromium 156 (flat shape and mocks; the spec shape
-> only where a `toolManager` mock exists); dated results below are
-> historical unless they say December 2026.
-> Listings D.3, D.4 and D.5 stay the flat-shape era they describe;
-> Listing D.6 (`after/register-agent-tool.js`) is the December dual-shape
+> **WebMCP status: one specification, still evolving — specified API
+> first, outgoing trial API as fallback.** The specified API (spec draft
+> through PR #445, 29 December 2026, superseding the earlier pin through
+> PR #429) is `window.toolManager.registerTool(tool)` (one argument;
+> `signal`/`exposedToOrigins` inside the tool), discovery with
+> `new ToolSource(windowProxy, { fromOrigins, signal })` (`.tools`,
+> `'change'` event), and `tool.execute()` resolving to the JSON *value*.
+> Agent fields nest under `naturalLanguageProperties` (optional as a
+> whole; `description`/`inputSchema`/`outputSchema` required inside it)
+> and annotations are enums (`effectHint`/`outputTrustHint`/
+> `audienceHint`). There is no `document.modelContext`, `getTools()`,
+> or `toolchange`/`toolactivated`/`toolcancel` in the specified API;
+> the permissions policy is `tool-composition`. Chrome has filed an
+> Intent to Ship this API in Chrome 162 (approval pending at the pin
+> date — a plan, not a promise). Today's Chrome/Edge origin trials
+> expose the outgoing API (`document.modelContext`, flat tools, boolean
+> annotations, `executeTool()` resolving to a JSON string; old-API
+> trial extended, removal planned in Chrome 166). The
+> `registerAgentTool()` transition helper prefers the specified API
+> and converts for the trial fallback. Dated results below are
+> historical unless they say otherwise.
+> Listings D.3, D.4 and D.5 stay the trial-API era they describe;
+> Listing D.6 (`after/register-agent-tool.js`) is the transition
 > helper. The "before" listings stay deliberately legacy. Results below
 > are historical unless they say December 2026.
 
 
-Companion folder for Appendix D of *Tools, Not Clicks: Building Agent-Ready Websites with WebMCP* (book repo: `appendices/d-migration/`): moving from `navigator.modelContext` and `provideContext()` to the December 2026 dual shape (`document.modelContext` flat shape in Chrome, `window.toolManager` + `naturalLanguageProperties` in spec text).
+Companion folder for Appendix D of *Tools, Not Clicks: Building Agent-Ready Websites with WebMCP* (book repo: `appendices/d-migration/`): moving from `navigator.modelContext` and `provideContext()` through the outgoing trial API (`document.modelContext` in Chrome/Edge) to the specified API (`window.toolManager` + `naturalLanguageProperties`).
 
 | File | In the book |
 |---|---|
@@ -27,7 +36,7 @@ Companion folder for Appendix D of *Tools, Not Clicks: Building Agent-Ready Webs
 | `after/fjord-tools.js` | Listing D.3 — the same tools on `document.modelContext` with an `AbortController` per view |
 | `after/tool-set.js` | Listing D.4 — a view-scoped tool set that replaces `provideContext()`'s "swap the tools" pattern |
 | `after/detect.js` | Listing D.5 — feature detection that spots the legacy namespace |
-| `after/register-agent-tool.js` | Listing D.6 — one helper for both registration shapes (December 2026) |
+| `after/register-agent-tool.js` | Listing D.6 — one transition helper, specified API first |
 | `tests/run-tests.mjs` | The checks described below |
 | `tests/fixtures/*.html` | Test pages with a fake Fjord Table back end (`availability`, `bookings`, `confirmBooking`) — test-only |
 | `tests/legacy-mock.js` | DEV-ONLY stand-in for the early-2026 `navigator.modelContext` shape, so the "before" listings can be exercised; loaded only with `?mock` |

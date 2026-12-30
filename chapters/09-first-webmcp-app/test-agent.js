@@ -1,5 +1,6 @@
 // test-agent.js: the Test Agent, a minimal in-page agent for development and CI.
-// It lists tools with getTools(), asks a planner what to do next, runs each call
+// It lists tools (ToolSource on the specified API, getTools() on the
+// outgoing trial API), asks a planner what to do next, runs each call
 // with tool.execute() or executeTool(), whichever the build offers, and keeps
 // a transcript. It is a harness, not a product agent.
 // Note: In browsers, avoid importing from ./node_modules/... directly. Use a bare
@@ -11,7 +12,17 @@ import { Validator } from '@cfworker/json-schema';
 export function createTestAgent({ planner, maxSteps = 6, log = console.info } = {}) {
   const transcript = [];
 
-  const tools = () => document.modelContext.getTools();
+  const tools = async () => {
+    if (typeof ToolSource === 'function') {
+      const source = new ToolSource(window);
+      if (!source.tools.length) {
+        await new Promise((resolve) =>
+          source.addEventListener('change', resolve, { once: true }));
+      }
+      return source.tools;
+    }
+    return document.modelContext.getTools();
+  };
 
   async function call(name, args = {}, { signal } = {}) {
     const tool = (await tools()).find((t) => t.name === name);
@@ -55,7 +66,10 @@ export const scripted = (...steps) => ({ transcript }) => {
 };
 
 function parse(raw) {
-  try { return JSON.parse(raw); } catch { return raw; }   // Chromium returns plain strings as-is
+  // Specified tool.execute() resolves to the JSON value already; trial
+  // executeTool() resolves to a JSON string. Normalise to the value.
+  if (typeof raw !== 'string') return raw;
+  try { return JSON.parse(raw); } catch { return raw; }
 }
 
 function checkOutput(toolName, schema, result) {

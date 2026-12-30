@@ -3,6 +3,11 @@
 export async function probeWebMCP() {
   const mc = globalThis.document?.modelContext;
   const report = {
+    // Specified surface (spec draft through PR #445) first, trial second.
+    surface: typeof globalThis.toolManager?.registerTool === 'function' ? 'specified'
+      : mc ? 'trial' : null,
+    toolManager: typeof globalThis.toolManager?.registerTool === 'function',
+    toolSource: typeof globalThis.ToolSource === 'function',
     documentModelContext: Boolean(mc),
     legacyNavigatorModelContext: 'modelContext' in (globalThis.navigator ?? {}),
     getTools: typeof mc?.getTools === 'function',

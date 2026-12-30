@@ -19,9 +19,11 @@ export function syncCheckoutTool(cartSnapshot) {
 }
 
 // Development aid: one toolchange per registration or unregistration.
+// Trial API only: the specified API has no toolchange — observe
+// ToolSource 'change' instead (createToolSource in the helper).
 export function countToolChanges({ signal }) {                        // ②
   let changes = 0;
-  document.modelContext.addEventListener('toolchange', () => {
+  document.modelContext?.addEventListener('toolchange', () => {
     changes += 1;
     console.debug(`[webmcp] toolchange #${changes}`);
   }, { signal });
