@@ -61,8 +61,11 @@ test('Chromium 156: waitForToolsUntil is absent and a route change still registe
       const { onRouteChange } = await import('/on-route-change.js');
       const tool = (name) => ({
         name,
-        description: `Route tool ${name}.`,
-        inputSchema: { type: 'object', properties: {} },
+        naturalLanguageProperties: {
+          description: `Route tool ${name}.`,
+          inputSchema: { type: 'object', properties: {} },
+          outputSchema: { type: 'object', properties: { ok: { type: 'boolean' } } },
+        },
         execute: async () => ({ ok: true }),
       });
       const firstBatch = onRouteChange({ tools: [tool('route_old')] });
@@ -145,7 +148,7 @@ test('Chrome 160 shim: the route promise stays pending until every registration 
       };
       Object.defineProperty(document, 'modelContext', { configurable: true, value: mc });
       const { onRouteChange } = await import('/on-route-change.js');
-      const make = (name) => ({ name, description: `Route tool ${name}.`, execute: async () => ({ ok: true }) });
+      const make = (name) => ({ name, naturalLanguageProperties: { description: `Route tool ${name}.`, inputSchema: { type: 'object', properties: {} }, outputSchema: { type: 'object', properties: { ok: { type: 'boolean' } } } }, execute: async () => ({ ok: true }) });
       const flush = () => new Promise((resolve) => setTimeout(resolve, 0));
 
       onRouteChange({ tools: [make('old')] });
@@ -214,7 +217,7 @@ test('Chrome 160 shim: InvalidStateError and NotAllowedError still return the ro
       };
       Object.defineProperty(document, 'modelContext', { configurable: true, value: mc });
       const { onRouteChange } = await import('/on-route-change.js');
-      const make = (name) => ({ name, description: `Route tool ${name}.`, execute: async () => ({ ok: true }) });
+      const make = (name) => ({ name, naturalLanguageProperties: { description: `Route tool ${name}.`, inputSchema: { type: 'object', properties: {} }, outputSchema: { type: 'object', properties: { ok: { type: 'boolean' } } } }, execute: async () => ({ ok: true }) });
       const flush = () => new Promise((resolve) => setTimeout(resolve, 0));
       const arm = () => { gate = new Promise((resolve) => { release = resolve; }); };
       const cases = [];
@@ -283,7 +286,7 @@ test('Chrome 160 shim: any other synchronous error from waitForToolsUntil propag
       };
       Object.defineProperty(document, 'modelContext', { configurable: true, value: mc });
       const { onRouteChange } = await import('/on-route-change.js');
-      const make = (name) => ({ name, description: `Route tool ${name}.`, execute: async () => ({ ok: true }) });
+      const make = (name) => ({ name, naturalLanguageProperties: { description: `Route tool ${name}.`, inputSchema: { type: 'object', properties: {} }, outputSchema: { type: 'object', properties: { ok: { type: 'boolean' } } } }, execute: async () => ({ ok: true }) });
       const flush = () => new Promise((resolve) => setTimeout(resolve, 0));
       const arm = () => { gate = new Promise((resolve) => { release = resolve; }); };
       const cases = [];

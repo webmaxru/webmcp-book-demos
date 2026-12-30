@@ -3,6 +3,7 @@
 export function createTrailheadTools({ catalog, cart, ui }) {
   const searchProducts = {
     name: 'search_products',
+    naturalLanguageProperties: {
     title: 'Search products',
     description:
       'Search the Trailhead catalogue by keyword, with an optional category, ' +
@@ -18,7 +19,9 @@ export function createTrailheadTools({ catalog, cart, ui }) {
       },
       required: ['query']
     },
-    annotations: { readOnlyHint: true },
+    outputSchema: { type: 'object', properties: { status: { type: 'string' }, code: { type: 'string' }, message: { type: 'string' }, products: { type: 'array' } } },
+    annotations: { effectHint: 'none' },
+    },
     async execute(input, { signal }) {
       const problem = checkSearchInput(input);              // the browser won't check
       if (problem) return { status: 'error', code: 'INVALID_ARGUMENT', message: problem };
@@ -36,6 +39,7 @@ export function createTrailheadTools({ catalog, cart, ui }) {
 
   const addToCart = {
     name: 'add_to_cart',
+    naturalLanguageProperties: {
     title: 'Add to cart',
     description:
       'Add a product to the cart by its SKU from search_products. ' +
@@ -47,6 +51,9 @@ export function createTrailheadTools({ catalog, cart, ui }) {
         quantity: { type: 'integer', minimum: 1, maximum: 10 }
       },
       required: ['sku', 'quantity']
+    },
+    outputSchema: { type: 'object', properties: { status: { type: 'string' }, code: { type: 'string' }, message: { type: 'string' }, sku: { type: 'string' }, quantity: { type: 'integer' }, lineTotal: { type: 'object' } } },
+    annotations: { effectHint: 'modifies' },
     },
     async execute({ sku, quantity }, { signal }) {
       if (typeof sku !== 'string' || sku === '')

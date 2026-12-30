@@ -1,4 +1,5 @@
 import { cart, catalog } from './store.js';
+import { registerAgentTool } from './agent-tools.js';
 
 // A tool-level failure: a stable code to branch on and a sentence to act on.
 const fail = (code, message, details = {}) => ({ status: 'error', code, message, ...details });
@@ -6,8 +7,9 @@ const fail = (code, message, details = {}) => ({ status: 'error', code, message,
 const refuse = (code, message, details = {}) => ({ status: 'refused', code, message, ...details });
 
 export async function registerCartTools(signal) {
-  await document.modelContext.registerTool({
+  await registerAgentTool({
     name: 'add_to_cart',
+    naturalLanguageProperties: {
     title: 'Add to cart',
     description:
       'Add 1 to 10 units of one product to the cart, by SKU. Adding a SKU that is ' +
@@ -19,6 +21,9 @@ export async function registerCartTools(signal) {
         quantity: { type: 'integer', minimum: 1, maximum: 10 }
       },
       required: ['sku', 'quantity']
+    },
+    outputSchema: { type: 'object', properties: { status: { type: 'string' }, code: { type: 'string' }, message: { type: 'string' }, line: { type: 'object' }, total: { type: 'number' } }, required: ['status'] },
+    annotations: { effectHint: 'modifies' },
     },
     async execute({ sku, quantity }, { signal }) {
       if (typeof sku !== 'string') {
@@ -43,12 +48,15 @@ export async function registerCartTools(signal) {
     }
   }, { signal });
 
-  await document.modelContext.registerTool({
+  await registerAgentTool({
     name: 'get_cart',
+    naturalLanguageProperties: {
     title: 'View cart',
     description: 'Return the items in the cart, with quantities, line totals and the cart total in NOK.',
     inputSchema: { type: 'object', properties: {} },
-    annotations: { readOnlyHint: true },
+    outputSchema: { type: 'object', properties: { lines: { type: 'array' }, total: { type: 'number' } } },
+    annotations: { effectHint: 'none' },
+    },
     execute: () => cart.snapshot()
   }, { signal });
 }

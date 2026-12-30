@@ -2,6 +2,7 @@
 import { checkArgs, ToolInputError } from './guards.js';
 import { shapeArticles } from './result-shaping.js';
 import { helpCenter, tickets, ticketDialog } from './widget-app.js';
+import { registerAgentTool } from './agent-tools.js';
 
 const HOST = 'https://app.ledgerly.example';   // the one embedder we trust
 
@@ -9,12 +10,12 @@ const HOST = 'https://app.ledgerly.example';   // the one embedder we trust
 const invalid = (err) => ({ status: 'error', code: 'INVALID_ARGUMENT', message: err.message });
 
 export async function registerSupportTools(signal) {
-  if (!('modelContext' in document)) return;
-  const mc = document.modelContext;
+  if (!('toolManager' in window) && !('modelContext' in document)) return;
 
   // Read-only, and its output is written by strangers: say both.
-  await mc.registerTool({
+  await registerAgentTool({
     name: 'search_articles',
+    naturalLanguageProperties: {
     title: 'Search help articles',
     description: 'Search Supportly help articles and community answers. Read-only.',
     inputSchema: {
@@ -23,7 +24,9 @@ export async function registerSupportTools(signal) {
       required: ['query'],
       additionalProperties: false
     },
-    annotations: { readOnlyHint: true, untrustedContentHint: true },
+    outputSchema: { type: 'object', properties: { status: { type: 'string' }, articles: { type: 'array' } } },
+    annotations: { effectHint: 'none', outputTrustHint: 'untrusted' },
+    },
     async execute(input) {
       try {
         const { query } = checkArgs(input, { query: { required: true, maxLength: 200 } });
@@ -33,10 +36,11 @@ export async function registerSupportTools(signal) {
         throw err;
       }
     }
-  }, { signal, exposedTo: [HOST] });
+  }, { signal, exposedToOrigins: [HOST] });
 
-  await mc.registerTool({
+  await registerAgentTool({
     name: 'get_ticket_status',
+    naturalLanguageProperties: {
     title: 'Check a ticket',
     description: 'Get the status of one of the signed-in user\'s support tickets by ID.',
     inputSchema: {
@@ -45,7 +49,9 @@ export async function registerSupportTools(signal) {
       required: ['ticketId'],
       additionalProperties: false
     },
-    annotations: { readOnlyHint: true },
+    outputSchema: { type: 'object', properties: { status: { type: 'string' }, ticketId: { type: 'string' }, ticketState: { type: 'string' }, updated: { type: 'string' } } },
+    annotations: { effectHint: 'none' },
+    },
     async execute(input) {
       try {
         const { ticketId } = checkArgs(input, { ticketId: { required: true, maxLength: 12 } });
@@ -60,12 +66,13 @@ export async function registerSupportTools(signal) {
         throw err;
       }
     }
-  }, { signal, exposedTo: [HOST] });
+  }, { signal, exposedToOrigins: [HOST] });
 
   // Consequential, and NOT exposed to the embedder: only an agent working
   // with this frame directly can call it, and the user confirms in our UI.
-  await mc.registerTool({
+  await registerAgentTool({
     name: 'create_ticket',
+    naturalLanguageProperties: {
     title: 'Open a support ticket',
     description: 'Open a support ticket. The user reviews and sends it in the widget.',
     inputSchema: {
@@ -78,7 +85,9 @@ export async function registerSupportTools(signal) {
       required: ['subject', 'body'],
       additionalProperties: false
     },
-    annotations: { consequentialHint: true },
+    outputSchema: { type: 'object', properties: { status: { type: 'string' }, ticketId: { type: 'string' } }, required: ['status'] },
+    annotations: { effectHint: 'consequential' },
+    },
     async execute(input, { signal: call }) {
       let args;
       try {

@@ -8,60 +8,35 @@ const CUSTOMER_ORIGINS = {
   ledgerly: ['https://app.ledgerly.example'],
 };
 
-// Transition registration, as in Listing 5.3: specified API first
-// (window.toolManager.registerTool(tool), one argument), outgoing
-// trial API (document.modelContext) as fallback. Write the tool flat
-// or specified; missing description/inputSchema/outputSchema throws.
-function specifiedAnnotations(annotations) {
-  if (!annotations) return undefined;
-  const out = {};
-  if (annotations.effectHint !== undefined) out.effectHint = annotations.effectHint;
-  else if (annotations.consequentialHint) out.effectHint = 'consequential';
-  else if (annotations.readOnlyHint) out.effectHint = 'none';
-  if (annotations.outputTrustHint !== undefined) out.outputTrustHint = annotations.outputTrustHint;
-  else if (annotations.untrustedContentHint) out.outputTrustHint = 'untrusted';
-  if (annotations.audienceHint !== undefined) out.audienceHint = annotations.audienceHint;
-  else if (annotations.debugging) out.audienceHint = 'developer';
-  return Object.keys(out).length ? out : undefined;
-}
-
+// Transition registration, as in Listing 5.3: write the specified tool,
+// register it on window.toolManager where present, adapt it to the
+// trial API in Chrome and Edge otherwise.
 async function registerAgentTool(tool, options = {}) {
-  const nlp = tool.naturalLanguageProperties ?? {};
-  const title = tool.title ?? nlp.title;
-  const description = tool.description ?? nlp.description;
-  const inputSchema = tool.inputSchema ?? nlp.inputSchema;
-  const outputSchema = tool.outputSchema ?? nlp.outputSchema;
-  const annotations = tool.annotations ?? nlp.annotations;
-  // Specified API first: one argument, signal/exposedToOrigins inside
-  // the tool, enum annotations. Trial fallback: flat tool + options.
-  if (typeof window.toolManager?.registerTool === 'function') {
-    if (!description || !inputSchema || !outputSchema) {
-      throw new TypeError(
-        `Tool "${tool.name}" needs description, inputSchema and outputSchema ` +
-        'to be exposed to the browser agent');
-    }
-    const signal = options.signal ?? tool.signal;
-    const exposedToOrigins = options.exposedToOrigins ?? options.exposedTo
-      ?? tool.exposedToOrigins;
-    const specified = specifiedAnnotations(annotations);
+  const { signal, exposedToOrigins = [] } = options;
+  if (window.toolManager?.registerTool) {
     return window.toolManager.registerTool({
-      name: tool.name,
-      naturalLanguageProperties: {
-        ...(title === undefined ? {} : { title }),
-        description, inputSchema, outputSchema,
-        ...(specified === undefined ? {} : { annotations: specified }),
-      },
-      execute: tool.execute,
-      ...(exposedToOrigins === undefined ? {} : { exposedToOrigins }),
-      ...(signal === undefined ? {} : { signal }),
+      ...tool, exposedToOrigins, ...(signal ? { signal } : {}),
     });
   }
-  return document.modelContext.registerTool(
-    { name: tool.name, title, description, inputSchema, outputSchema,
-      annotations, execute: tool.execute },
-    { signal: options.signal ?? tool.signal,
-      exposedTo: options.exposedTo ?? options.exposedToOrigins
-        ?? tool.exposedToOrigins });
+  const nl = tool.naturalLanguageProperties;
+  if (!nl) throw new TypeError(`Tool "${tool.name}" is generic and has no trial equivalent`);
+  const { title, description, inputSchema, outputSchema, annotations } = nl;
+  return document.modelContext.registerTool({
+    name: tool.name,
+    ...(title ? { title } : {}),
+    description, inputSchema, outputSchema,
+    ...(annotations ? { annotations: trialAnnotations(annotations) } : {}),
+    execute: tool.execute,
+  }, { signal, exposedTo: exposedToOrigins });
+}
+
+function trialAnnotations(annotations) {
+  return {
+    readOnlyHint: annotations.effectHint === 'none',
+    consequentialHint: annotations.effectHint === 'consequential',
+    untrustedContentHint: annotations.outputTrustHint === 'untrusted',
+    ...(annotations.audienceHint === 'developer' ? { debugging: true } : {}),
+  };
 }
 
 export async function registerWidgetTools(signal) {
@@ -70,11 +45,12 @@ export async function registerWidgetTools(signal) {
   }
 
   const customer = new URLSearchParams(location.search).get('customer');
-  const exposedTo = CUSTOMER_ORIGINS[customer] ?? [];   // ①
+  const exposedToOrigins = CUSTOMER_ORIGINS[customer] ?? [];   // ①
 
   try {
     await registerAgentTool({
       name: 'search_articles',
+      naturalLanguageProperties: {
       title: 'Search help articles',
       description:
         'Search the Supportly help centre for articles that answer a ' +
@@ -92,7 +68,8 @@ export async function registerWidgetTools(signal) {
           articles: { type: 'array', items: { type: 'object' } },
         },
       },
-      annotations: { readOnlyHint: true },
+      annotations: { effectHint: 'none' },
+      },
       async execute({ query }) {
         if (typeof query !== 'string' || !query.trim()) {
           return { status: 'error', code: 'INVALID_INPUT',
@@ -100,10 +77,11 @@ export async function registerWidgetTools(signal) {
         }
         return { articles: await helpdesk.search(query.slice(0, 200)) };
       },
-    }, { signal, exposedTo });                                   // ②
+    }, { signal, exposedToOrigins });                                   // ②
 
     await registerAgentTool({
       name: 'create_ticket',
+      naturalLanguageProperties: {
       title: 'Open a support ticket',
       description:
         'Open a support ticket with the Supportly team on the user\'s behalf. ' +
@@ -126,7 +104,8 @@ export async function registerWidgetTools(signal) {
         },
         required: ['status'],
       },
-      annotations: { consequentialHint: true },
+      annotations: { effectHint: 'consequential' },
+      },
       async execute({ subject, body, priority }, { signal }) {
         if (!subject?.trim() || !body?.trim()) {
           return { status: 'error', code: 'INVALID_INPUT',
@@ -145,10 +124,11 @@ export async function registerWidgetTools(signal) {
         const ticket = await helpdesk.createTicket(draft);
         return { status: 'created', ticketId: ticket.id };
       },
-    }, { signal, exposedTo });
+    }, { signal, exposedToOrigins });
 
     await registerAgentTool({
       name: 'get_ticket_status',
+      naturalLanguageProperties: {
       title: 'Check a support ticket',
       description:
         'Get the status and latest reply of a Supportly ticket by its ID ' +
@@ -167,7 +147,8 @@ export async function registerWidgetTools(signal) {
           latestReply: { type: 'string' },
         },
       },
-      annotations: { readOnlyHint: true, untrustedContentHint: true },  // ④
+      annotations: { effectHint: 'none', outputTrustHint: 'untrusted' },  // ④
+      },
       async execute({ ticketId }) {
         if (!/^SUP-[0-9]+$/.test(ticketId ?? '')) {
           return { status: 'error', code: 'INVALID_INPUT',
@@ -181,7 +162,7 @@ export async function registerWidgetTools(signal) {
         // The ticket's own state is ticketState, so status stays free for outcomes.
         return { ticketId, ticketState: ticket.status, latestReply: ticket.latestReply };
       },
-    }, { signal, exposedTo });
+    }, { signal, exposedToOrigins });
 
     return 'registered';
   } catch (err) {

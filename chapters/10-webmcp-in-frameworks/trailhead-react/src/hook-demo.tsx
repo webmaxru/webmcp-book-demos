@@ -7,6 +7,7 @@ function Greeter({ language }: { language: 'en' | 'nb' }) {
   const [clicks, setClicks] = useState(0);
   useAgentTool({
     name: 'get_greeting',
+    naturalLanguageProperties: {
     description: language === 'en' ? 'Get a greeting from Trailhead.' : 'Få en hilsen fra Trailhead.',
     inputSchema: { type: 'object', properties: {} },
     outputSchema: {
@@ -14,7 +15,8 @@ function Greeter({ language }: { language: 'en' | 'nb' }) {
       properties: { greeting: { type: 'string' }, clicks: { type: 'integer' } },
       required: ['greeting', 'clicks'],
     },
-    annotations: { readOnlyHint: true },
+    annotations: { effectHint: 'none' },
+    },
     execute: () => ({ greeting: language === 'en' ? 'Hello' : 'Hei', clicks }),
   });
   return <button type="button" id="click" onClick={() => setClicks((c) => c + 1)}>Clicked {clicks}</button>;

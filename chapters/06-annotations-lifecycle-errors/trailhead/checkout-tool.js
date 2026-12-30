@@ -1,16 +1,20 @@
 import { cart, orders } from './store.js';
 import { confirmCheckout } from './ui.js';
+import { registerAgentTool } from './agent-tools.js';
 
 export function registerCheckoutTool(signal) {
-  return document.modelContext.registerTool({
+  return registerAgentTool({
     name: 'checkout',
+    naturalLanguageProperties: {
     title: 'Check out',
     description:
       'Check out the current cart. Trailhead shows the order summary and the user ' +
       'must press "Place order" on the page; the tool waits for that. Returns the ' +
       'order ID, or status "cancelled_by_user" if the user cancels.',
     inputSchema: { type: 'object', properties: {} },
-    annotations: { consequentialHint: true },                          // ①
+    outputSchema: { type: 'object', properties: { status: { type: 'string' }, code: { type: 'string' }, message: { type: 'string' }, orderId: { type: 'string' }, total: { type: 'number' } }, required: ['status'] },
+    annotations: { effectHint: 'consequential' },                          // ①
+    },
     async execute(_input, { signal }) {
       const summary = cart.snapshot();
       if (summary.lines.length === 0) {

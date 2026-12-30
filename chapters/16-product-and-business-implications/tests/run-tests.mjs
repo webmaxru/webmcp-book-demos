@@ -42,7 +42,7 @@ await test('Listing 16.5: catches a long description, a duplicate and a missing 
 await test('Listing 16.1: names follow the spec\'s name rule and match the book\'s canonical tool set', () => {
   for (const t of toolCatalog) assert.match(t.name, /^[A-Za-z0-9_.\-]{1,128}$/);
   assert.deepEqual(toolCatalog.map((t) => t.name), ['search_products', 'compare_products', 'add_to_cart', 'get_cart', 'checkout']);
-  assert.equal(toolCatalog.find((t) => t.name === 'checkout').annotations.consequentialHint, true);
+  assert.equal(toolCatalog.find((t) => t.name === 'checkout').annotations.effectHint, 'consequential');
 });
 
 // Listings in the chapter vs. the files here (byte for byte, apart from the final newline).

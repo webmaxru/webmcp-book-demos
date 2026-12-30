@@ -39,7 +39,7 @@ await test('Listing A.1 is the specified API: ToolManager registers, ToolSource 
   assert.ok(idl.includes('readonly attribute ToolManager toolManager;'));
   assert.ok(idl.includes('dictionary NaturalLanguageProperties {'));
   assert.ok(idl.includes('sequence<USVString> exposedToOrigins = [];'));
-  assert.ok(idl.includes('enum ToolEffect { "unknown", "none", "modifies", "consequential" };'));
+  assert.ok(idl.includes('enum ToolEffectHint { "unknown", "none", "modifies", "consequential" };'));
   assert.ok(idl.includes('Promise<any> execute(optional object inputObject,'));
   assert.ok(!idl.includes('interface ModelContext'), 'trial ModelContext is not in the specified IDL');
   assert.ok(!idl.includes('getTools(optional'), 'getTools is not in the specified IDL');

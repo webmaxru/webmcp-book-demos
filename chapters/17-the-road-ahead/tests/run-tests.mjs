@@ -50,7 +50,7 @@ await test('Listing 17.1: the definition is plain data with an outputSchema', ()
   assert.match(t.name, /^[A-Za-z0-9_.\-]{1,128}$/);
   assert.ok(t.description.length <= 500, 'within Chrome\'s provisional 500-character budget');
   assert.equal(t.outputSchema.type, 'object');
-  assert.equal(t.annotations.readOnlyHint, true);
+  assert.equal(t.annotations.effectHint, 'none');
 });
 
 await test('Listing 17.1: run() returns what outputSchema promises, for several inputs', () => {
@@ -75,7 +75,7 @@ await test('Listing 17.2: passes Listing 17.1 outputSchema through and still ret
     await registerCatalog(catalog);
     assert.deepEqual(registered.map((tool) => tool.name), ['search_products']);
     const [tool] = registered;
-    assert.equal(tool.outputSchema, catalog[0].outputSchema);
+    assert.equal(tool.outputSchema, catalog[0].outputSchema); // trial registration flattens naturalLanguageProperties
 
     const invalidResult = await tool.execute({ maxPrice: -5 });
     assert.equal(invalidResult.status, 'error');
@@ -190,7 +190,7 @@ await test('Listing 17.2: input the browser lets through is answered with Chapte
   assert.ok(checkInput(catalog[0].outputSchema, r.value, 'output').some((problem) => problem.includes('products')));
 });
 
-await test('Listing 17.2: exposedTo is passed through only when given', async () => {
+await test('Listing 17.2: exposedToOrigins is passed through as exposedTo only when given', async () => {
   const seen = await page.evaluate(async () => {
     const { registerCatalog } = await import('/src/adapter.js');
     const mc = document.modelContext;
@@ -198,9 +198,9 @@ await test('Listing 17.2: exposedTo is passed through only when given', async ()
     const options = [];
     mc.registerTool = async (_tool, opts) => { options.push(Object.keys(opts).sort()); };
     try {
-      const def = { name: 'x', description: 'x', run: () => ({}) };
+      const def = { name: 'x', description: 'x', inputSchema: { type: 'object', properties: {} }, outputSchema: { type: 'object', properties: {} }, run: () => ({}) };
       await registerCatalog([def], { signal: AbortSignal.abort() });
-      await registerCatalog([def], { signal: AbortSignal.abort(), exposedTo: ['https://app.ledgerly.example'] });
+      await registerCatalog([def], { signal: AbortSignal.abort(), exposedToOrigins: ['https://app.ledgerly.example'] });
     } finally { mc.registerTool = original; delete mc.registerTool; }
     return options;
   });

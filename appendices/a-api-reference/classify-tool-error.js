@@ -1,5 +1,5 @@
-// Listing A.2: classify an execution rejection (specified
-// tool.execute(), or trial executeTool()) in a way that works with both
+// Listing A.2: classify an execution rejection (tool.execute() in the
+// specified API, executeTool() in the trial API) in a way that works with both
 // the draft's exception names (since 8 October 2026) and Chromium 156's.
 export function classifyToolError(err) {
   const name = err && err.name;
@@ -7,12 +7,12 @@ export function classifyToolError(err) {
     case 'AbortError':
       return { kind: 'cancelled', retry: false };   // caller's signal, or (draft) target unloaded
     case 'NotAllowedError':
-      return { kind: 'blocked', retry: false };     // permissions policy says no ("tool-composition" specified, "tools" trial)
+      return { kind: 'blocked', retry: false };     // Permissions Policy says no
     case 'SecurityError':
-      return { kind: 'bad-origin', retry: false };  // exposedToOrigins / fromOrigins not secure
+      return { kind: 'bad-origin', retry: false };  // exposure / fromOrigins not secure
     case 'NotFoundError':                           // draft: tool gone or not exposed
     case 'InvalidStateError':                       // document inactive or other tab
-      return { kind: 'gone', retry: true };         // re-read ToolSource.tools (trial: getTools()), then retry
+      return { kind: 'gone', retry: true };         // re-discover, then retry
     case 'OperationError':                          // draft: the tool threw or rejected
     case 'UnknownError':                            // Chromium 156: all of the above
       return { kind: 'failed', retry: true };

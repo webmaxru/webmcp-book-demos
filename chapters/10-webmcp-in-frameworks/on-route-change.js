@@ -1,58 +1,34 @@
 let controller;
 
-// Transition registration, as in Chapter 9: specified API first
-// (window.toolManager.registerTool(tool), one argument), outgoing
-// trial API (document.modelContext, flat) as fallback.
-function specifiedAnnotations(annotations) {
-  if (!annotations) return undefined;
-  const out = {};
-  if (annotations.effectHint !== undefined) out.effectHint = annotations.effectHint;
-  else if (annotations.consequentialHint) out.effectHint = 'consequential';
-  else if (annotations.readOnlyHint) out.effectHint = 'none';
-  if (annotations.outputTrustHint !== undefined) out.outputTrustHint = annotations.outputTrustHint;
-  else if (annotations.untrustedContentHint) out.outputTrustHint = 'untrusted';
-  if (annotations.audienceHint !== undefined) out.audienceHint = annotations.audienceHint;
-  else if (annotations.debugging) out.audienceHint = 'developer';
-  return Object.keys(out).length ? out : undefined;
-}
-
-async function registerAgentTool(tool, options = {}) {
-  const nlp = tool.naturalLanguageProperties ?? {};
-  const title = tool.title ?? nlp.title;
-  const description = tool.description ?? nlp.description;
-  const inputSchema = tool.inputSchema ?? nlp.inputSchema;
-  const outputSchema = tool.outputSchema ?? nlp.outputSchema;
-  const annotations = tool.annotations ?? nlp.annotations;
-  // Specified API first: one argument, signal/exposedToOrigins inside
-  // the tool, enum annotations. Trial fallback: flat tool + options.
-  if (typeof window.toolManager?.registerTool === 'function') {
-    if (!description || !inputSchema || !outputSchema) {
-      throw new TypeError(
-        `Tool "${tool.name}" needs description, inputSchema and outputSchema ` +
-        'to be exposed to the browser agent');
-    }
-    const signal = options.signal ?? tool.signal;
-    const exposedToOrigins = options.exposedToOrigins ?? options.exposedTo
-      ?? tool.exposedToOrigins;
-    const specified = specifiedAnnotations(annotations);
+// Transition registration, as in Listing 5.3: write the specified tool,
+// register on window.toolManager where present, adapt to the trial API
+// in Chrome and Edge today.
+function registerAgentTool(tool, options = {}) {
+  const { signal, exposedToOrigins = [] } = options;
+  if (window.toolManager?.registerTool) {
     return window.toolManager.registerTool({
-      name: tool.name,
-      naturalLanguageProperties: {
-        ...(title === undefined ? {} : { title }),
-        description, inputSchema, outputSchema,
-        ...(specified === undefined ? {} : { annotations: specified }),
-      },
-      execute: tool.execute,
-      ...(exposedToOrigins === undefined ? {} : { exposedToOrigins }),
-      ...(signal === undefined ? {} : { signal }),
+      ...tool, exposedToOrigins, ...(signal ? { signal } : {}),
     });
   }
-  return document.modelContext.registerTool(
-    { name: tool.name, title, description, inputSchema, outputSchema,
-      annotations, execute: tool.execute },
-    { signal: options.signal ?? tool.signal,
-      exposedTo: options.exposedTo ?? options.exposedToOrigins
-        ?? tool.exposedToOrigins });
+  const nl = tool.naturalLanguageProperties;
+  if (!nl) throw new TypeError(`Tool "${tool.name}" is generic and has no trial equivalent`);
+  const { title, description, inputSchema, outputSchema, annotations } = nl;
+  return document.modelContext.registerTool({
+    name: tool.name,
+    ...(title ? { title } : {}),
+    description, inputSchema, outputSchema,
+    ...(annotations ? { annotations: trialAnnotations(annotations) } : {}),
+    execute: tool.execute,
+  }, { signal, exposedTo: exposedToOrigins });
+}
+
+function trialAnnotations(annotations) {
+  return {
+    readOnlyHint: annotations.effectHint === 'none',
+    consequentialHint: annotations.effectHint === 'consequential',
+    untrustedContentHint: annotations.outputTrustHint === 'untrusted',
+    ...(annotations.audienceHint === 'developer' ? { debugging: true } : {}),
+  };
 }
 
 export function onRouteChange(route) {
@@ -66,12 +42,12 @@ export function onRouteChange(route) {
     registerAgentTool(tool, { signal: controller.signal })
   ));
 
-  // waitForToolsUntil lives with registration: window.toolManager in
-  // the specified API, document.modelContext in the trial API. A synchronous InvalidStateError
-  // or NotAllowedError must not skip the return.
+  // waitForToolsUntil lives on window.toolManager in the specified API
+  // (document.modelContext in the trial API). A synchronous
+  // InvalidStateError or NotAllowedError must not skip the return.
   const home = window.toolManager ?? document.modelContext;
   try {
-    home.waitForToolsUntil?.(toolsUpdated);
+    home?.waitForToolsUntil?.(toolsUpdated);
   } catch (err) {
     if (err?.name !== 'InvalidStateError' && err?.name !== 'NotAllowedError') throw err;
   }

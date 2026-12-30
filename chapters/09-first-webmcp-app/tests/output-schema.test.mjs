@@ -99,17 +99,17 @@ test('book_table invalid input is a schema-valid error', async () => {
   const result = await agent.call('book_table', { date: '2026-11-20', time: '7pm', partySize: 2 });
   assert.equal(result.status, 'error');
   assert.equal(result.code, 'INVALID_INPUT');
-  const validation = new Validator(bookTable.outputSchema, '2020-12').validate(result);
+  const validation = new Validator(bookTable.naturalLanguageProperties.outputSchema, '2020-12').validate(result);
   assert.equal(validation.valid, true, JSON.stringify(validation.errors));
 });
 
 test('Fjord Table outputSchema covers every documented return branch', () => {
   const valid = (outputSchema, value) => new Validator(outputSchema, '2020-12').validate(value);
-  const search = valid(searchAvailability.outputSchema, {
+  const search = valid(searchAvailability.naturalLanguageProperties.outputSchema, {
     date: '2026-11-20', partySize: 2, slots: [{ time: '19:00', seating: ['window'] }]
   });
   assert.equal(search.valid, true, JSON.stringify(search.errors));
-  assert.equal(valid(searchAvailability.outputSchema, {
+  assert.equal(valid(searchAvailability.naturalLanguageProperties.outputSchema, {
     status: 'error', code: 'INVALID_INPUT', message: 'Correct the date and party size.'
   }).valid, false);
 
@@ -130,10 +130,10 @@ test('Fjord Table outputSchema covers every documented return branch', () => {
     { status: 'cancelled_by_user', message: 'Nothing was booked.' },
   ];
   for (const value of bookingResults) {
-    const result = valid(bookTable.outputSchema, value);
+    const result = valid(bookTable.naturalLanguageProperties.outputSchema, value);
     assert.equal(result.valid, true, `${JSON.stringify(value)}: ${JSON.stringify(result.errors)}`);
   }
-  assert.equal(valid(bookTable.outputSchema, { status: 'booked', date: '2026-11-20', time: '19:00' }).valid, false);
+  assert.equal(valid(bookTable.naturalLanguageProperties.outputSchema, { status: 'booked', date: '2026-11-20', time: '19:00' }).valid, false);
 
   const chapter5Results = [
     { status: 'error', code: 'INVALID_INPUT', message: 'Correct the date and time.' },

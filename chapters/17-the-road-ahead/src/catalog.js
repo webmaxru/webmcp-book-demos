@@ -54,7 +54,7 @@ export const catalog = [
       },
       required: ['products'],
     },
-    annotations: { readOnlyHint: true },
+    annotations: { effectHint: 'none' },
     run: (input) => ({ products: searchProducts(input) }),
   },
 ];

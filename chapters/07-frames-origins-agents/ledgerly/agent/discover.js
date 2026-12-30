@@ -1,15 +1,15 @@
 // Ledgerly's in-page agent: find the tools it is allowed to use.
-// Trial-API listing: getTools({ fromOrigins }) + toolchange. On the
-// specified API discovery is new ToolSource(iframeWindow,
-// { fromOrigins }) with a 'change' event — see createToolSource() in
-// the transition helper (fjord-table/dual-shape.js), which presents
-// both behind one surface.
+// Specified API first: new ToolSource(window, { fromOrigins }).tools,
+// with a 'change' event. Trial API in Chrome and Edge today:
+// document.modelContext.getTools({ fromOrigins }), with 'toolchange'.
 const SUPPORTLY = 'https://widget.supportly.example';
 
 export async function discoverTools() {
   // Same-origin tools come back by default; Supportly's only if we ask
   // for its origin AND Supportly exposed them to us.
-  const tools = await document.modelContext.getTools({ fromOrigins: [SUPPORTLY] });
+  const tools = typeof ToolSource === 'function'
+    ? new ToolSource(window, { fromOrigins: [SUPPORTLY] }).tools
+    : await document.modelContext.getTools({ fromOrigins: [SUPPORTLY] });
 
   // Key every tool by origin + name: two frames may both register "search".
   const catalog = new Map();
@@ -22,10 +22,14 @@ export async function discoverTools() {
 
 export function watchTools(onChange, signal) {
   let pending = null;
-  document.modelContext.addEventListener('toolchange', () => {
-    // toolchange carries no details, and frames register tools one by one,
-    // so coalesce bursts and re-read the whole list.
-    clearTimeout(pending);
-    pending = setTimeout(async () => onChange(await discoverTools()), 50);
-  }, { signal });
+  const source = typeof ToolSource === 'function'
+    ? new ToolSource(window, { fromOrigins: [SUPPORTLY], signal })
+    : document.modelContext;
+  source.addEventListener(
+    typeof ToolSource === 'function' ? 'change' : 'toolchange', () => {
+      // The event carries no details, and frames register tools one by one,
+      // so coalesce bursts and re-read the whole list.
+      clearTimeout(pending);
+      pending = setTimeout(async () => onChange(await discoverTools()), 50);
+    }, { signal });
 }

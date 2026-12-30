@@ -1,6 +1,7 @@
 import { cart, catalog } from './store.js';
 import { checkArgs } from '../shared/validate.js';
 import { fail, refuse, needsInput } from '../shared/results.js';
+import { registerAgentTool } from './agent-tools.js';
 
 const addSchema = {
   type: 'object',
@@ -13,13 +14,17 @@ const addSchema = {
 };
 
 export async function registerCartTools(signal) {
-  await document.modelContext.registerTool({
+  await registerAgentTool({
     name: 'add_to_cart',
+    naturalLanguageProperties: {
     title: 'Add to cart',
     description:
       'Add 1 to 10 units of one product to the cart, by SKU. Adding a SKU that is already ' +
       'in the cart increases its quantity. Returns the cart line and the cart total in NOK.',
     inputSchema: addSchema,
+    outputSchema: { type: 'object', properties: { status: { type: 'string' }, code: { type: 'string' }, message: { type: 'string' }, line: { type: 'object' }, total: { type: 'object' } }, required: ['status'] },
+    annotations: { effectHint: 'modifies' },
+    },
     async execute(args) {
       const invalid = checkArgs(addSchema, args);
       if (invalid) return invalid;                                       // ①
